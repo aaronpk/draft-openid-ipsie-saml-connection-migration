@@ -39,6 +39,7 @@ normative:
   RFC7636:
   RFC8414:
   RFC8725:
+  RFC9126:
   RFC9207:
   RFC9493:
   I-D.ietf-oauth-client-id-metadata-document:
@@ -118,7 +119,7 @@ A SAML connection already contains what is needed to do this automatically:
 * The identity provider holds the service provider's entity ID and Assertion Consumer Service URL.
 * Both sides agree on a name identifier for each user.
 
-This specification uses those three things. The service provider asks the identity provider, through the administrator's browser, to create an OpenID Connect client that replaces a named SAML service provider. The identity provider binds the new client to the service provider's registered web origin, obtains the administrator's approval, and returns the client configuration in a response signed with its SAML signing key, which the service provider verifies with the certificate it already has. ID Tokens issued to the new client carry the user's SAML name identifier in the `sub_id` claim so that the service provider can find the existing account.
+This specification uses those three things. The service provider asks the identity provider to create an OpenID Connect client that replaces a named SAML service provider. The identity provider binds the new client to the service provider's registered web origin, obtains the administrator's approval, and returns the client configuration in a response signed with its SAML signing key, which the service provider verifies with the certificate it already has. ID Tokens issued to the new client carry the user's SAML name identifier in the `sub_id` claim so that the service provider can find the existing account.
 
 The client can be described in two ways: by reference, using a Client ID Metadata Document {{I-D.ietf-oauth-client-id-metadata-document}}, or by value, in which case the identity provider issues a client identifier and the service provider registers its public key when it collects the response. Either way the client authenticates with a key it already holds and no shared secret needs to be issued.
 
@@ -147,28 +148,33 @@ Migrated Client:
       |  click "Migrate"       |                            |
       |----------------------->|  (1) discovery             |
       |                        |--------------------------->|
-      |  (2) migration request |                            |
+      |                        |  (2) push request          |
+      |                        |--------------------------->|
+      |                        |      request_uri           |
+      |                        |<---------------------------|
+      |  (3) request_uri       |                            |
       |<-----------------------|                            |
       |---------------------------------------------------->|
-      |                        |     (3) checks + approval  |
-      |  (4) code, state, iss  |                            |
+      |                        |     (4) approval           |
+      |  (5) code, state, iss  |                            |
       |<----------------------------------------------------|
-      |----------------------->|  (5) code + code_verifier  |
+      |----------------------->|  (6) code + code_verifier  |
       |                        |--------------------------->|
-      |                        |  (6) signed response       |
+      |                        |  (7) signed response       |
       |                        |<---------------------------|
       |                        |  verify with SAML cert     |
       |                        |  store as pending          |
-      |  (7) test, then activate                            |
+      |  (8) test, then activate                            |
 ~~~
 
 1. The SP locates the IdP's OpenID Provider and confirms the two are the same party ({{discovery}}).
-2. The SP redirects the administrator to the IdP's migration endpoint ({{request}}).
-3. The IdP validates the request against its record of the SP and asks the administrator to approve ({{processing}}). If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is ({{deferred}}).
-4. The IdP creates the Migrated Client and redirects back with a code.
-5. The SP redeems the code ({{token-request}}).
-6. The IdP returns the client configuration as a JWT signed with its SAML signing key ({{response}}).
-7. The SP tests and activates the new connection ({{cutover}}). On each user's first OpenID Connect sign-in, the SP links the account using `sub_id` ({{continuity}}).
+2. The SP sends the migration request directly to the IdP, which validates it against its record of the SP and returns a `request_uri` ({{request}}).
+3. The SP redirects the administrator to the IdP's migration endpoint with the `request_uri` ({{processing}}).
+4. The IdP asks the administrator to approve. If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is ({{deferred}}).
+5. The IdP creates the Migrated Client and redirects back with a code.
+6. The SP redeems the code ({{token-request}}).
+7. The IdP returns the client configuration as a JWT signed with its SAML signing key ({{response}}).
+8. The SP tests and activates the new connection ({{cutover}}). On each user's first OpenID Connect sign-in, the SP links the account using `sub_id` ({{continuity}}).
 
 # Discovery {#discovery}
 
@@ -178,8 +184,11 @@ The SP needs to find the OpenID Provider operated by its SAML IdP, and to know t
 
 An IdP supporting this specification includes the following in its OpenID Provider metadata {{OpenID.Discovery}} {{RFC8414}}:
 
+`saml_migration_request_endpoint`:
+: REQUIRED. URL of the endpoint to which the SP sends a migration request.
+
 `saml_migration_endpoint`:
-: REQUIRED. URL of the endpoint to which migration requests are sent in the user agent.
+: REQUIRED. URL of the endpoint to which the administrator's user agent is sent with the resulting `request_uri`.
 
 `saml_migration_token_endpoint`:
 : REQUIRED. URL of the endpoint at which a migration code is redeemed.
@@ -193,6 +202,7 @@ An IdP supporting this specification includes the following in its OpenID Provid
 ~~~ json
 {
   "issuer": "https://idp.example/",
+  "saml_migration_request_endpoint": "https://idp.example/saml/migrate/request",
   "saml_migration_endpoint": "https://idp.example/saml/migrate",
   "saml_migration_token_endpoint": "https://idp.example/saml/migrate/token",
   "saml_idp_entity_id": "https://idp.example/saml/metadata",
@@ -228,13 +238,15 @@ The issuer obtained in step 1 is a hint only, and the check in step 3 only catch
 
 # Migration Request {#request}
 
-The SP sends the administrator's user agent to `saml_migration_endpoint` with the following parameters in the query string:
+The migration request does not travel through the browser. As with a pushed authorization request {{RFC9126}}, the SP sends it directly to the IdP and receives a reference, and only the reference is passed through the administrator's user agent. The client description is therefore not limited by URL length, cannot be altered by the user, and does not appear in browser history or logs.
+
+The SP makes a POST request to `saml_migration_request_endpoint` with a JSON object as the body (`Content-Type: application/json`) containing:
 
 `saml_sp_entity_id`:
 : REQUIRED. The SAML entity ID of the service provider whose connection is being migrated.
 
 `redirect_uri`:
-: REQUIRED. Where the migration response is sent. This is an endpoint of the migration flow, not necessarily one of the client's OpenID Connect redirect URIs.
+: REQUIRED. Where the user agent is sent after approval. This is an endpoint of the migration flow, not necessarily one of the client's OpenID Connect redirect URIs.
 
 `state`:
 : REQUIRED. An opaque value bound to the administrator's session at the SP.
@@ -250,6 +262,27 @@ and exactly one of:
 `client_metadata`:
 : A JSON object of client metadata as defined in {{RFC7591}} ({{by-value}}).
 
+The request carries no client authentication: the SP has no credentials at the IdP, and what the IdP knows about it is the SAML service provider record ({{request-authentication}}).
+
+~~~
+POST /saml/migrate/request HTTP/1.1
+Host: idp.example
+Content-Type: application/json
+
+{
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "redirect_uri": "https://app.example/t/acme/migrate/callback",
+  "state": "af0ifjsldkj",
+  "code_challenge": "ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY",
+  "code_challenge_method": "S256",
+  "client_metadata": {
+    "client_name": "Acme on app.example",
+    "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+    "token_endpoint_auth_method": "private_key_jwt"
+  }
+}
+~~~
+
 ## Client Described by Reference {#by-reference}
 
 When `client_id` is present, the IdP retrieves the Client ID Metadata Document as described in {{I-D.ietf-oauth-client-id-metadata-document}}. In addition to the requirements there, the document MUST contain:
@@ -257,7 +290,7 @@ When `client_id` is present, the IdP retrieves the Client ID Metadata Document a
 `saml_sp_entity_id`:
 : The SAML entity ID of the service provider this client replaces.
 
-The IdP MUST reject the request unless the document's `saml_sp_entity_id` is identical to the `saml_sp_entity_id` request parameter. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.
+The IdP MUST reject the request unless the document's `saml_sp_entity_id` is identical to the `saml_sp_entity_id` of the request. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.
 
 ~~~ json
 {
@@ -280,40 +313,60 @@ When `client_metadata` is present, it MUST contain `redirect_uris` and MAY conta
 
 The RECOMMENDED `token_endpoint_auth_method` is `private_key_jwt`. A client requesting it supplies its public key in one of three ways:
 
-* `jwks_uri` in `client_metadata`, subject to the origin rule of {{processing}};
+* `jwks_uri` in `client_metadata`, subject to the origin rule of {{request-validation}};
 * `jwks` in `client_metadata`;
-* neither, in which case it MUST send the key in the `jwks` parameter when redeeming the code ({{token-request}}). This keeps the key out of the front-channel request and lets the SP register it directly with the IdP.
+* neither, in which case it MUST send the key in the `jwks` parameter when redeeming the code ({{token-request}}). The key is then registered only by a party that both made the request and received the code at the SP's origin ({{key-registration}}).
 
 In the third case the IdP creates the client on approval with no key, so that nothing can authenticate as it until the code is redeemed.
 
 An IdP MAY also support `client_secret_basic` and `client_secret_post` for SPs that cannot sign client assertions, in which case it generates a `client_secret` and returns it in the response.
 
+## Validating the Request {#request-validation}
+
+On receiving a migration request the IdP MUST:
+
+1. Find the SAML service provider record whose entity ID is `saml_sp_entity_id`.
+2. Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider ({{origin-binding}}):
+   * `redirect_uri`;
+   * every entry in the client's `redirect_uris`;
+   * the `client_id` URL and the `jwks_uri`, if the client is described by reference.
+3. For a client described by reference, perform the checks in {{by-reference}}.
+
+If any of these fail, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in {{Section 2.3 of RFC9126}}, using the `invalid_request` error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.
+
+Otherwise the IdP stores the request and responds with HTTP status 201 and a JSON object containing:
+
+`request_uri`:
+: REQUIRED. A reference to the stored request, for use at `saml_migration_endpoint`. It MUST contain a value that cannot be guessed, as required of the `request_uri` in {{Section 2.2 of RFC9126}}.
+
+`expires_in`:
+: REQUIRED. The lifetime of the `request_uri` in seconds. It needs to be long enough for the administrator to sign in at the IdP, and SHOULD NOT exceed ten minutes.
+
 ~~~
-GET /saml/migrate?saml_sp_entity_id=https%3A%2F%2Fapp.example%2Ft%2Facme
-  &redirect_uri=https%3A%2F%2Fapp.example%2Ft%2Facme%2Fmigrate%2Fcallback
-  &state=af0ifjsldkj
-  &code_challenge=ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY
-  &code_challenge_method=S256
-  &client_metadata=%7B%22client_name%22%3A%22Acme%20on%20app.example%22%2C
-    %22redirect_uris%22%3A%5B%22https%3A%2F%2Fapp.example%2Ft%2Facme%2F
-    oidc%2Fcallback%22%5D%2C%22token_endpoint_auth_method%22%3A
-    %22private_key_jwt%22%7D HTTP/1.1
-Host: idp.example
+HTTP/1.1 201 Created
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "request_uri": "urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c",
+  "expires_in": 300
+}
 ~~~
 
 # Identity Provider Processing {#processing}
 
-On receiving a migration request the IdP MUST, before redirecting anywhere:
+The SP sends the administrator's user agent to `saml_migration_endpoint` with a single query parameter:
 
-1. Find the SAML service provider record whose entity ID is `saml_sp_entity_id`.
-2. Authenticate the user.
-3. Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider ({{origin-binding}}):
-   * `redirect_uri`;
-   * every entry in the client's `redirect_uris`;
-   * the `client_id` URL and the `jwks_uri`, if the client is described by reference.
-4. For a client described by reference, perform the checks in {{by-reference}}.
+`request_uri`:
+: REQUIRED. The value returned from `saml_migration_request_endpoint`.
 
-If any of these fail, the IdP MUST display an error and MUST NOT redirect to `redirect_uri`.
+~~~
+GET /saml/migrate?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3A
+  6esc_11ACC5bwc014ltc14eY22c HTTP/1.1
+Host: idp.example
+~~~
+
+The IdP MUST ignore any other parameter: everything about the request is taken from what the SP sent directly. If the `request_uri` is unknown, expired or already used, the IdP MUST display an error and MUST NOT redirect anywhere. The IdP authenticates the user. A `request_uri` leads to at most one approval, immediate or deferred, and the IdP MUST NOT accept it again after the user has been redirected to `redirect_uri`.
 
 The IdP then determines whether the user is authorized to administer that service provider. If not, it MUST NOT ask the user for approval: it either displays an error without redirecting, or holds the request for an administrator as described in {{deferred}}.
 
@@ -338,7 +391,7 @@ The IdP MUST NOT disable the SAML service provider as a consequence of migration
 
 The person who administers the application at the SP is often not an administrator at the IdP. An IdP MAY accept a migration request from such a user and hold it for one of its own administrators. Nothing else in the exchange changes: approval is given later, by someone else, and the SP collects the result by sending the request again.
 
-When the checks above succeed for a user who is not authorized to administer the service provider, an IdP supporting deferred approval:
+When a user who is not authorized to administer the service provider presents a valid `request_uri`, an IdP supporting deferred approval:
 
 1. Records a pending approval made up of the authenticated user, `saml_sp_entity_id`, `redirect_uri` and the client description: the `client_id` URL for a client described by reference, or the `client_metadata` object for a client described by value. `state` and `code_challenge` are not part of it. A new pending approval replaces an undecided one from the same user for the same service provider.
 2. Tells the user the request is waiting for an administrator, and redirects to `redirect_uri` with `error=approval_pending`, `state` and `iss`.
@@ -346,11 +399,11 @@ When the checks above succeed for a user who is not authorized to administer the
 
 The IdP SHOULD tell the requesting user when a decision has been made. If the SP publishes a `MigrationInitiation` location ({{idp-initiated}}), that message can link to it so that the SP starts the next step.
 
-To collect the result, the SP sends a new migration request ({{request}}) with a fresh `state` and `code_challenge`. If the IdP holds an approved pending approval whose user is the authenticated user and whose `saml_sp_entity_id`, `redirect_uri` and client description are the same as the request's, it MUST repeat the checks of {{processing}} against its current record of the service provider, SHOULD ask the user to confirm, and then creates the Migrated Client and redirects with `code`, `state` and `iss` exactly as for an immediate approval. An approval is used once. If the approval is still undecided the IdP responds with `error=approval_pending` again, and if it was declined, with `error=access_denied`. A request that differs in any of those values, or comes from a different user, is a new request.
+To collect the result, the SP sends a new migration request ({{request}}) with a fresh `state` and `code_challenge`, and sends the user to the migration endpoint with the new `request_uri`. If the IdP holds an approved pending approval whose user is the authenticated user and whose `saml_sp_entity_id`, `redirect_uri` and client description are the same as the request's, it MUST repeat the checks of {{request-validation}} against its current record of the service provider, SHOULD ask the user to confirm, and then creates the Migrated Client and redirects with `code`, `state` and `iss` exactly as for an immediate approval. An approval is used once. If the approval is still undecided the IdP responds with `error=approval_pending` again, and if it was declined, with `error=access_denied`. A request that differs in any of those values, or comes from a different user, is a new request.
 
 An IdP SHOULD expire an approval that has not been collected (for example, after seven days).
 
-An SP that receives `approval_pending` leaves the SAML connection as it is, tells its administrator that the IdP's administrator needs to approve, and offers to try again later. It MUST NOT reuse the `state` or PKCE verifier of the earlier request.
+An SP that receives `approval_pending` at its `redirect_uri` leaves the SAML connection as it is, tells its administrator that the IdP's administrator needs to approve, and offers to try again later. It MUST NOT reuse the `state` or PKCE verifier of the earlier request.
 
 # Redeeming the Code {#token-request}
 
@@ -363,7 +416,7 @@ The SP MUST verify `state` and MUST verify that `iss` is the issuer it sent the 
 : REQUIRED. The PKCE verifier {{RFC7636}}.
 
 `redirect_uri`:
-: REQUIRED. Identical to the value in the request.
+: REQUIRED. Identical to the value in the migration request.
 
 `jwks`:
 : A JWK Set containing the client's public key or keys. REQUIRED when the Migrated Client uses `private_key_jwt` and its request named no key ({{by-value}}); MUST NOT be sent otherwise. The IdP MUST reject a set that contains private key parameters.
@@ -546,9 +599,15 @@ The IdP has never authenticated the SP: in SAML the only thing it knows is where
 
 Origin is a coarse boundary. In multi-tenant SPs that distinguish tenants by path, one tenant's administrator could describe a client whose redirect URIs belong to another tenant on the same origin. This is mitigated by the IdP's requirement that the approving user administers the named service provider, and by the SP generating the request itself rather than accepting client descriptions from its tenants. IdPs MAY apply a stricter rule, such as a common path prefix with the entity ID.
 
-## Request Authentication
+## Request Authentication {#request-authentication}
 
-The migration request is unsigned. An attacker can construct one, but succeeds only in having the IdP administrator approve a client bound to the SP's own origin, whose code can be redeemed only with a PKCE verifier the attacker would also need to have delivered to them at that origin. SPs that sign SAML authentication requests MAY additionally be required by the IdP to sign the migration request with the same key, as a JWT in a `request` parameter; this specification does not define that further.
+The migration request is not authenticated: before migration the SP has no credential that the IdP could check. Anyone can send one and obtain a `request_uri`, but an attacker who then gets an IdP administrator to open it succeeds only in having that administrator approve a client bound to the SP's own origin. The code is delivered to that origin with a `state` the SP did not issue, so the SP discards it and the attacker, who holds the PKCE verifier, never receives the code. SPs that sign SAML authentication requests MAY additionally be required by the IdP to sign the migration request with the same key, sending it as a JWT; this specification does not define that further.
+
+Sending the request directly means the user at the IdP cannot change what the SP asked for, and what the administrator approves is exactly what the SP sent. It does not tell the IdP who sent it.
+
+## The Request Endpoint
+
+Because `saml_migration_request_endpoint` accepts requests from anyone, the IdP SHOULD limit the rate of requests, the size of a request and the number of stored requests for each service provider, and SHOULD keep `request_uri` lifetimes short. A request for an entity ID the IdP does not know is rejected, which lets a caller learn whether an entity ID is registered with that issuer. Entity IDs are not secret, and are disclosed in every SAML request and assertion, but an IdP concerned about this MAY accept such a request and reject its `request_uri` when it is presented.
 
 The SP MUST bind `state` to the administrator's session and MUST accept the callback only in that session, to prevent an attacker from injecting the result of a migration they performed at their own IdP account.
 
@@ -556,7 +615,7 @@ The SP MUST bind `state` to the administrator's session and MUST accept the call
 
 With deferred approval ({{deferred}}) the IdP's administrator approves a request made by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP MUST show the administrator who made the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP MAY limit who can submit requests, for example to users assigned to the service provider, and SHOULD limit how many each user can have pending.
 
-The code is issued only in the browser of the user who made the request, so that user decides who redeems it. For a client whose key is given in the request or registered at redemption ({{by-value}}), this means the approving administrator is trusting the requester with the client's key: a requester acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. A client described by reference, or by value with a `jwks_uri`, takes its keys from the SP's origin whoever made the request; an IdP MAY restrict deferred approval to those.
+The code is issued only in the browser of the user who presented the request, so that user decides who redeems it. For a client whose key is given in the request or registered at redemption ({{by-value}}), this means the approving administrator is trusting the requester with the client's key: a requester acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. A client described by reference, or by value with a `jwks_uri`, takes its keys from the SP's origin whoever made the request; an IdP MAY restrict deferred approval to those.
 
 Binding the approval to the requesting user is what stops any other user of the IdP from collecting it, and binding it to the client description is what stops the requester from substituting a different client for the one the administrator saw.
 
@@ -572,15 +631,15 @@ This protocol makes the SAML signing key authoritative for client registration, 
 
 Using a key published for one protocol to verify an object of another is normally something to avoid, and this specification does it in exactly one place. The migration response is the only object the SP verifies with the SAML certificate, and it does so once, to establish that the OpenID Provider belongs to the party behind the SAML connection. The SP MUST NOT use the SAML certificate to verify ID Tokens or any other JWT, and MUST NOT accept a migration response signed with a key from the OP's `jwks_uri`. After migration, the OpenID Connect connection is verified only with keys from the OP's metadata, which rotate independently of the SAML key. The IdP does not publish the SAML key in its `jwks_uri` on account of this specification, and MUST NOT sign migration responses with its ID Token signing key unless the two are already the same key.
 
-## Key Registration
+## Key Registration {#key-registration}
 
-A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone. An attacker who obtains both could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP SHOULD keep code lifetimes short and MUST enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.
+A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone, and the code is delivered only to the SP's origin. A key named in the migration request itself has no such protection: whoever sent the request chose it, so a client created from a request the SP did not send would hold a key of the sender's choosing, although it could still deliver authorization codes only to the SP's origin. Registering the key at redemption, or taking it from the SP's origin with `jwks_uri` or a Client ID Metadata Document, avoids this. An attacker who obtains both the code and the verifier could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP SHOULD keep code lifetimes short and MUST enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.
 
 Keys registered this way are static at the IdP. An SP that needs to rotate keys without involving the IdP administrator uses `jwks_uri` or a Client ID Metadata Document instead.
 
 ## Fetching Client Metadata
 
-Retrieval of Client ID Metadata Documents and `jwks_uri` documents is subject to the server-side request forgery considerations of {{I-D.ietf-oauth-client-id-metadata-document}}. The origin binding of {{processing}} limits such requests to the host the IdP already redirects users to.
+Retrieval of Client ID Metadata Documents and `jwks_uri` documents is subject to the server-side request forgery considerations of {{I-D.ietf-oauth-client-id-metadata-document}}. The origin binding of {{request-validation}} limits such requests to the host the IdP already redirects users to.
 
 ## Name Identifier Disclosure
 
@@ -598,8 +657,13 @@ While both connections exist, the SP accepts whichever is active. An SP MUST NOT
 
 This section registers the following in the "OAuth Authorization Server Metadata" registry {{IANA.oauth-parameters}}:
 
+* Metadata Name: `saml_migration_request_endpoint`
+* Metadata Description: URL to which a SAML connection migration request is sent
+* Change Controller: IETF
+* Specification Document: {{op-metadata}}
+
 * Metadata Name: `saml_migration_endpoint`
-* Metadata Description: URL of the SAML connection migration endpoint
+* Metadata Description: URL of the SAML connection migration endpoint, to which the user agent is sent
 * Change Controller: IETF
 * Specification Document: {{op-metadata}}
 
@@ -655,7 +719,8 @@ This section registers `application/saml-migration-response+jwt` in the "Media T
 
 * Whether client secrets should be supported at all, given that the SP can always register a key.
 * Whether the code redemption request should carry proof of possession of the registered key, for example a client assertion signed with it.
-* Whether clients described by reference, which have nothing to send or receive on the back channel, could receive the signed response directly in the redirect.
+* Whether clients described by reference, which have nothing to register or receive when redeeming the code, could receive the signed response directly in the redirect.
+* Whether the migration request should be form-encoded, as a pushed authorization request is, rather than JSON.
 * Whether signed migration requests should be defined here for SPs that have a SAML signing key.
 * Whether `sub_id` should be released only on request, for example through a scope, rather than always sent to Migrated Clients, and how an IdP associates a Resource Authorization Server audience with a Migrated Client so that it can be included in ID-JAGs.
 * Which document registers the `saml-nameid` Subject Identifier Format, and whether its definition will permit reassignable formats such as email addresses, which {{continuity}} depends on for the most common SAML connections.
