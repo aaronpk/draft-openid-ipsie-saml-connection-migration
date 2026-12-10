@@ -34,10 +34,12 @@ author:
 normative:
   RFC6749:
   RFC7519:
+  RFC7523:
   RFC7515:
   RFC7591:
   RFC7636:
   RFC8414:
+  RFC8628:
   RFC8725:
   RFC9126:
   RFC9207:
@@ -91,8 +93,8 @@ normative:
 
 informative:
   RFC6838:
-  RFC7523:
   RFC9700:
+  I-D.ietf-oauth-deferred-token-response:
 
   FEDSETUP-CONFIG:
     title: "FedSetup: Automated Federation Configuration"
@@ -170,7 +172,7 @@ Migrated Client:
 1. The SP locates the IdP's OpenID Provider and confirms the two are the same party ({{discovery}}).
 2. The SP sends the migration request directly to the IdP, which validates it against its record of the SP and returns a `request_uri` ({{request}}).
 3. The SP redirects the administrator to the IdP's migration endpoint with the `request_uri` ({{processing}}).
-4. The IdP asks the administrator to approve. If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is ({{deferred}}).
+4. The IdP asks the administrator to approve. If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is, and the SP collects the result later without the browser ({{deferred}}).
 5. The IdP creates the Migrated Client and redirects back with a code.
 6. The SP redeems the code ({{token-request}}).
 7. The IdP returns the client configuration as a JWT signed with its SAML signing key ({{response}}).
@@ -196,6 +198,9 @@ An IdP supporting this specification includes the following in its OpenID Provid
 `saml_idp_entity_id`:
 : OPTIONAL. The SAML entity ID of the identity provider operated by the same party as this issuer. An IdP that uses one SAML entity ID for all of the issuer's service providers SHOULD include it. An IdP that uses a different SAML entity ID for each service provider omits it.
 
+`saml_migration_deferred_supported`:
+: OPTIONAL. Boolean. `true` if the IdP can hold a migration request for an administrator's approval ({{deferred}}). Default is `false`.
+
 `saml_migration_client_id_metadata_document_supported`:
 : OPTIONAL. Boolean. `true` if a Client ID Metadata Document URL is accepted as the `client_id` of a migration request. Default is `false`. This is distinct from `client_id_metadata_document_supported`, which says such clients are accepted without prior arrangement at the authorization endpoint.
 
@@ -206,6 +211,7 @@ An IdP supporting this specification includes the following in its OpenID Provid
   "saml_migration_endpoint": "https://idp.example/saml/migrate",
   "saml_migration_token_endpoint": "https://idp.example/saml/migrate/token",
   "saml_idp_entity_id": "https://idp.example/saml/metadata",
+  "saml_migration_deferred_supported": true,
   "saml_migration_client_id_metadata_document_supported": true
 }
 ~~~
@@ -253,6 +259,9 @@ The SP makes a POST request to `saml_migration_request_endpoint` with a JSON obj
 
 `code_challenge`, `code_challenge_method`:
 : REQUIRED. As defined in {{RFC7636}}. `code_challenge_method` MUST be `S256`.
+
+`completion_mode`:
+: OPTIONAL. A space-separated list of values. The value `deferred` says the SP is able to collect the result of the migration later, by polling, if the IdP holds the request for an administrator ({{deferred}}). The IdP MUST ignore values it does not recognize.
 
 and exactly one of:
 
@@ -311,13 +320,12 @@ No client secret is issued. The client authenticates with `private_key_jwt` {{RF
 
 When `client_metadata` is present, it MUST contain `redirect_uris` and MAY contain `client_name`, `token_endpoint_auth_method` and other {{RFC7591}} metadata the IdP supports. The IdP assigns a `client_id`.
 
-The RECOMMENDED `token_endpoint_auth_method` is `private_key_jwt`. A client requesting it supplies its public key in one of three ways:
+The RECOMMENDED `token_endpoint_auth_method` is `private_key_jwt`. A client requesting it supplies its public key in one of two ways:
 
 * `jwks_uri` in `client_metadata`, subject to the origin rule of {{request-validation}};
-* `jwks` in `client_metadata`;
-* neither, in which case it MUST send the key in the `jwks` parameter when redeeming the code ({{token-request}}). The key is then registered only by a party that both made the request and received the code at the SP's origin ({{key-registration}}).
+* otherwise, it MUST send the key in the `jwks` parameter when redeeming the code ({{token-request}}). The IdP creates the client on approval with no key, so that nothing can authenticate as it until the code is redeemed.
 
-In the third case the IdP creates the client on approval with no key, so that nothing can authenticate as it until the code is redeemed.
+Either way the key comes from a party that controls the SP's origin: it is fetched from there, or registered by whoever received the code there ({{key-registration}}). For that reason `client_metadata` MUST NOT contain `jwks`, and the IdP MUST reject a request in which it does: a key named in the request would be chosen by whoever sent the request, and the request is not authenticated.
 
 An IdP MAY also support `client_secret_basic` and `client_secret_post` for SPs that cannot sign client assertions, in which case it generates a `client_secret` and returns it in the response.
 
@@ -329,8 +337,9 @@ On receiving a migration request the IdP MUST:
 2. Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider ({{origin-binding}}):
    * `redirect_uri`;
    * every entry in the client's `redirect_uris`;
-   * the `client_id` URL and the `jwks_uri`, if the client is described by reference.
-3. For a client described by reference, perform the checks in {{by-reference}}.
+   * the `client_id` URL, if the client is described by reference;
+   * the client's `jwks_uri`, if it has one.
+3. For a client described by reference, perform the checks in {{by-reference}}. For a client described by value, verify that `client_metadata` does not contain `jwks` ({{by-value}}).
 
 If any of these fail, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in {{Section 2.3 of RFC9126}}, using the `invalid_request` error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.
 
@@ -368,7 +377,7 @@ Host: idp.example
 
 The IdP MUST ignore any other parameter: everything about the request is taken from what the SP sent directly. If the `request_uri` is unknown, expired or already used, the IdP MUST display an error and MUST NOT redirect anywhere. The IdP authenticates the user. A `request_uri` leads to at most one approval, immediate or deferred, and the IdP MUST NOT accept it again after the user has been redirected to `redirect_uri`.
 
-The IdP then determines whether the user is authorized to administer that service provider. If not, it MUST NOT ask the user for approval: it either displays an error without redirecting, or holds the request for an administrator as described in {{deferred}}.
+The IdP then determines whether the user is authorized to administer that service provider. If not, it MUST NOT ask the user for approval: it either displays an error without redirecting, or defers the request for an administrator as described in {{deferred}}.
 
 For an authorized user, the IdP shows the administrator the service provider being replaced and the client that will be created, and asks for approval. On approval the IdP creates the Migrated Client, records its link to the service provider, and redirects to `redirect_uri` with:
 
@@ -389,21 +398,75 @@ The IdP MUST NOT disable the SAML service provider as a consequence of migration
 
 ## Deferred Approval {#deferred}
 
-The person who administers the application at the SP is often not an administrator at the IdP. An IdP MAY accept a migration request from such a user and hold it for one of its own administrators. Nothing else in the exchange changes: approval is given later, by someone else, and the SP collects the result by sending the request again.
+The person who administers the application at the SP is often not an administrator at the IdP. An IdP MAY accept a migration request presented by such a user and hold it for one of its own administrators. The SP then learns the outcome by polling the endpoint at which it redeems the code, in the manner of a deferred token response {{I-D.ietf-oauth-deferred-token-response}}: the administrator of the SP does not need to return to the IdP.
 
-When a user who is not authorized to administer the service provider presents a valid `request_uri`, an IdP supporting deferred approval:
+An IdP defers a request only if all of the following are true:
 
-1. Records a pending approval made up of the authenticated user, `saml_sp_entity_id`, `redirect_uri` and the client description: the `client_id` URL for a client described by reference, or the `client_metadata` object for a client described by value. `state` and `code_challenge` are not part of it. A new pending approval replaces an undecided one from the same user for the same service provider.
-2. Tells the user the request is waiting for an administrator, and redirects to `redirect_uri` with `error=approval_pending`, `state` and `iss`.
-3. Presents the pending approval to a user who is authorized to administer the service provider, showing who made the request, the service provider being replaced and the client that would be created. That administrator approves or declines. The Migrated Client is not created yet.
+* the request's `completion_mode` contains `deferred`;
+* the client authenticates with `private_key_jwt`, so that the SP can prove it is the party collecting the result ({{sec-deferred}});
+* the user presenting the `request_uri` is not authorized to administer the service provider.
 
-The IdP SHOULD tell the requesting user when a decision has been made. If the SP publishes a `MigrationInitiation` location ({{idp-initiated}}), that message can link to it so that the SP starts the next step.
+The IdP tells the user that the request will wait for an administrator, and redirects to `redirect_uri` with `code`, `state` and `iss` exactly as it would after an approval. No Migrated Client has been created.
 
-To collect the result, the SP sends a new migration request ({{request}}) with a fresh `state` and `code_challenge`, and sends the user to the migration endpoint with the new `request_uri`. If the IdP holds an approved pending approval whose user is the authenticated user and whose `saml_sp_entity_id`, `redirect_uri` and client description are the same as the request's, it MUST repeat the checks of {{request-validation}} against its current record of the service provider, SHOULD ask the user to confirm, and then creates the Migrated Client and redirects with `code`, `state` and `iss` exactly as for an immediate approval. An approval is used once. If the approval is still undecided the IdP responds with `error=approval_pending` again, and if it was declined, with `error=access_denied`. A request that differs in any of those values, or comes from a different user, is a new request.
+When the SP redeems the code ({{token-request}}), the IdP validates the request as usual, including any `jwks` parameter, which it keeps with the request. Instead of a migration response it returns HTTP status 400 with a JSON object containing:
 
-An IdP SHOULD expire an approval that has not been collected (for example, after seven days).
+`error`:
+: REQUIRED. `authorization_pending`, as defined in {{RFC8628}}.
 
-An SP that receives `approval_pending` at its `redirect_uri` leaves the SAML connection as it is, tells its administrator that the IdP's administrator needs to approve, and offers to try again later. It MUST NOT reuse the `state` or PKCE verifier of the earlier request.
+`deferral_code`:
+: REQUIRED. A value that represents the pending request, with at least 128 bits of entropy.
+
+`expires_in`:
+: REQUIRED. The lifetime of the `deferral_code` in seconds (for example, seven days).
+
+`interval`:
+: REQUIRED. The minimum number of seconds the SP waits between polling requests.
+
+`client_id`:
+: The client identifier the IdP has reserved for the client. REQUIRED for a client described by value. Nothing can use this identifier until the migration is approved.
+
+~~~
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "error": "authorization_pending",
+  "deferral_code": "LRGidcSAeVs_xYpEDt5pNx0A0TBr7qPHbh_Se6pfdf4",
+  "expires_in": 604800,
+  "interval": 300,
+  "client_id": "client_9de4b7aca192eec2"
+}
+~~~
+
+Only now does the IdP present the request to users who are authorized to administer the service provider. It shows who presented the request, the service provider being replaced and the client that would be created, and the administrator approves or declines. A request whose code was never redeemed is never shown.
+
+### Polling {#polling}
+
+The SP polls by making a POST request to `saml_migration_token_endpoint` with `application/x-www-form-urlencoded` parameters:
+
+`deferral_code`:
+: REQUIRED. The value from the deferred response.
+
+`client_assertion_type`:
+: REQUIRED. `urn:ietf:params:oauth:client-assertion-type:jwt-bearer`.
+
+`client_assertion`:
+: REQUIRED. A JWT as defined for client authentication in {{RFC7523}}, with `iss` and `sub` set to the client identifier (the Client ID Metadata Document URL, or the `client_id` of the deferred response) and `aud` set to the IdP's issuer identifier. It is signed with a key of the client: one in the Client ID Metadata Document or its `jwks_uri`, in the `jwks_uri` of the request, or in the `jwks` sent when the code was redeemed.
+
+The IdP MUST verify the assertion against the keys of the client the `deferral_code` belongs to, and MUST reject the request with `invalid_client` if it fails. It then responds:
+
+* If no decision has been made, with `authorization_pending`. `deferral_code`, `expires_in` and `interval` are not repeated.
+* If the SP is polling faster than `interval`, with `slow_down`, as defined in {{RFC8628}}. The SP MUST then increase its interval by at least five seconds.
+* If an administrator declined, with `access_denied`. The `deferral_code` is no longer valid.
+* If the `deferral_code` has expired, with `expired_token`.
+* If an administrator approved, by repeating the checks of {{request-validation}} against its current record of the service provider. If they fail it responds with `invalid_grant`. Otherwise it creates the Migrated Client, records its link to the service provider, invalidates the `deferral_code`, and returns the migration response of {{response}}.
+
+The Migrated Client is created when the response is returned, not when the administrator approves, so that an approval nobody collects changes nothing at the IdP.
+
+An SP that receives `authorization_pending` leaves the SAML connection as it is, stores the `deferral_code` with the connection, and tells its administrator that the IdP's administrator needs to approve. It MUST NOT poll more often than `interval`. When it receives the migration response it validates it as in {{response-validation}} and continues as for an immediate approval.
+
+An SP MUST NOT send `completion_mode` with `deferred` unless it is able to poll. If a request cannot be deferred, the IdP displays an error to a user who is not authorized, as described in {{processing}}.
 
 # Redeeming the Code {#token-request}
 
@@ -419,7 +482,7 @@ The SP MUST verify `state` and MUST verify that `iss` is the issuer it sent the 
 : REQUIRED. Identical to the value in the migration request.
 
 `jwks`:
-: A JWK Set containing the client's public key or keys. REQUIRED when the Migrated Client uses `private_key_jwt` and its request named no key ({{by-value}}); MUST NOT be sent otherwise. The IdP MUST reject a set that contains private key parameters.
+: A JWK Set containing the client's public key or keys. REQUIRED when the Migrated Client was described by value, uses `private_key_jwt` and has no `jwks_uri` ({{by-value}}); MUST NOT be sent otherwise. The IdP MUST reject a set that contains private key parameters.
 
 The request carries no client authentication: the client has no credentials until this exchange completes. The code is bound to the requester by PKCE, which is also what ensures that only the party that started the migration can register a key for the client.
 
@@ -432,6 +495,8 @@ code=95d41e6752d6...&code_verifier=dBjftJeZ4CVP...
 &redirect_uri=https%3A%2F%2Fapp.example%2Ft%2Facme%2Fmigrate%2Fcallback
 &jwks=%7B%22keys%22%3A%5B%7B%22kty%22%3A%22EC%22%2C%22crv%22%3A%22P-256%22...
 ~~~
+
+If the request was deferred, the response is the one described in {{deferred}}.
 
 The IdP MUST invalidate the code on first use, whether or not the request succeeds. Errors are returned as in {{Section 5.2 of RFC6749}}, using `invalid_grant` for an unknown, expired or used code, a `redirect_uri` mismatch, or a failed PKCE check.
 
@@ -518,7 +583,7 @@ The SP MUST:
 2. Verify the signature using the IdP signing certificate **stored in the SAML connection being migrated**. Keys obtained any other way, including from the OP's `jwks_uri`, MUST NOT be used.
 3. Verify that `iss` is the issuer the request was sent to, that `saml_idp_entity_id` is the connection's IdP entity ID, and that `aud` is its own SAML entity ID for this connection.
 4. Verify `exp`.
-5. For a client described by reference, verify that `client_id` is the URL it sent and that no `client_secret` is present.
+5. For a client described by reference, verify that `client_id` is the URL it sent and that no `client_secret` is present. For a response collected by polling ({{polling}}), verify that `client_id` is the one in the deferred response.
 6. If it sent `jwks`, verify that `token_endpoint_auth_method` is `private_key_jwt`, that the `jwks` claim contains the key it sent, and that no `client_secret` is present.
 
 Step 2 is what makes the migration safe: the party that configures the OpenID Connect connection is proven to hold the key the SP already accepts SAML assertions from. An SP that trusts SAML certificates only until their expiry or subject to other policy applies the same policy here.
@@ -613,11 +678,15 @@ The SP MUST bind `state` to the administrator's session and MUST accept the call
 
 ## Deferred Approval {#sec-deferred}
 
-With deferred approval ({{deferred}}) the IdP's administrator approves a request made by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP MUST show the administrator who made the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP MAY limit who can submit requests, for example to users assigned to the service provider, and SHOULD limit how many each user can have pending.
+With deferred approval ({{deferred}}) the IdP's administrator approves a request presented by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP MUST show the administrator who presented the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP MAY limit who can have requests deferred, for example to users assigned to the service provider, and SHOULD limit how many requests can be waiting for each user and each service provider.
 
-The code is issued only in the browser of the user who presented the request, so that user decides who redeems it. For a client whose key is given in the request or registered at redemption ({{by-value}}), this means the approving administrator is trusting the requester with the client's key: a requester acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. A client described by reference, or by value with a `jwks_uri`, takes its keys from the SP's origin whoever made the request; an IdP MAY restrict deferred approval to those.
+A `deferral_code` can be valid for days, and the SP has no credential at the IdP with which to protect it. Requiring each polling request to be signed with the client's key is what binds it: a stolen `deferral_code` is of no use without that key. This is why requests for clients that authenticate with a secret are not deferred.
 
-Binding the approval to the requesting user is what stops any other user of the IdP from collecting it, and binding it to the client description is what stops the requester from substituting a different client for the one the administrator saw.
+Whose key that is depends on how the client was described. For a client described by reference, or by value with a `jwks_uri`, the key is fetched from the SP's origin, so only the SP can collect the result, whoever presented the request. For a client whose key is registered at redemption ({{by-value}}), the key belongs to whoever redeemed the code, and the code was delivered in the browser of the user who presented the request. The approving administrator is then trusting that user with the client's key: a user acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. An IdP MAY defer only requests for clients whose keys come from the SP's origin.
+
+A request is shown to an administrator only after its code has been redeemed. A request that somebody pushed and had an unsuspecting user open therefore never reaches an administrator: its code goes to the SP, which did not ask for it and does not redeem it.
+
+Time passes between the request and its approval. The IdP repeats its checks when the result is collected, so that a service provider whose Assertion Consumer Service URL has changed, or which has been removed, is not migrated on the strength of an old request. The `interval` and the `slow_down` error bound the cost of polling to the IdP.
 
 ## Mix-Up and Substitution {#mix-up}
 
@@ -633,7 +702,7 @@ Using a key published for one protocol to verify an object of another is normall
 
 ## Key Registration {#key-registration}
 
-A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone, and the code is delivered only to the SP's origin. A key named in the migration request itself has no such protection: whoever sent the request chose it, so a client created from a request the SP did not send would hold a key of the sender's choosing, although it could still deliver authorization codes only to the SP's origin. Registering the key at redemption, or taking it from the SP's origin with `jwks_uri` or a Client ID Metadata Document, avoids this. An attacker who obtains both the code and the verifier could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP SHOULD keep code lifetimes short and MUST enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.
+A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone, and the code is delivered only to the SP's origin. This is why a key cannot be named in the migration request itself ({{by-value}}): that request is not authenticated, so a client created from a request the SP did not send would hold a key of the sender's choosing. A key is instead either fetched from the SP's origin, with `jwks_uri` or a Client ID Metadata Document, or registered at redemption. An attacker who obtains both the code and the verifier could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP SHOULD keep code lifetimes short and MUST enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.
 
 Keys registered this way are static at the IdP. An SP that needs to rotate keys without involving the IdP administrator uses `jwks_uri` or a Client ID Metadata Document instead.
 
@@ -674,6 +743,11 @@ This section registers the following in the "OAuth Authorization Server Metadata
 
 * Metadata Name: `saml_idp_entity_id`
 * Metadata Description: SAML entity ID of the identity provider operated by the issuer, when it uses a single one
+* Change Controller: IETF
+* Specification Document: {{op-metadata}}
+
+* Metadata Name: `saml_migration_deferred_supported`
+* Metadata Description: Whether a migration request can be held for an administrator's approval
 * Change Controller: IETF
 * Specification Document: {{op-metadata}}
 
@@ -726,7 +800,8 @@ This section registers `application/saml-migration-response+jwt` in the "Media T
 * Which document registers the `saml-nameid` Subject Identifier Format, and whether its definition will permit reassignable formats such as email addresses, which {{continuity}} depends on for the most common SAML connections.
 * Whether the origin rule should be tightened for path-based multi-tenant service providers.
 * SCIM: a provisioning connection configured alongside SAML is unaffected, but its `externalId` relationship to `sub` could be stated.
-* Whether support for deferred approval should be advertised in OP metadata, and whether the SP should be able to collect a deferred result without the administrator returning through the browser.
+* Whether deferred approval should depend normatively on {{I-D.ietf-oauth-deferred-token-response}} once it is stable, and whether the IdP should notify the SP of a decision at a callback endpoint, as that specification allows, in addition to polling.
+* Whether a deferred request should be offered to an administrator for approval before its code has been redeemed when the client's keys come from the SP's origin.
 * Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as {{FEDSETUP-CONFIG}}.
 
 # Acknowledgments
