@@ -271,7 +271,12 @@ and exactly one of:
 `client_metadata`:
 : A JSON object of client metadata as defined in {{RFC7591}} ({{by-value}}).
 
-The request carries no client authentication: the SP has no credentials at the IdP, and what the IdP knows about it is the SAML service provider record ({{request-authentication}}).
+A client described by reference that has a key also authenticates the request, by adding:
+
+`client_assertion_type`, `client_assertion`:
+: A client assertion as described in {{client-assertion}}. REQUIRED when `client_id` is present and the Client ID Metadata Document's `token_endpoint_auth_method` is `private_key_jwt`; MUST NOT be sent otherwise.
+
+No other request is authenticated: an SP described by value has no credentials at the IdP, and what the IdP knows about it is the SAML service provider record ({{request-authentication}}).
 
 ~~~
 POST /saml/migrate/request HTTP/1.1
@@ -316,6 +321,40 @@ The IdP MUST reject the request unless the document's `saml_sp_entity_id` is ide
 
 No client secret is issued. The client authenticates with `private_key_jwt` {{RFC7523}} or is a public client.
 
+### Authenticating the Request {#client-assertion}
+
+Unlike a client described by value, a client described by reference that uses `private_key_jwt` has a credential the IdP can check before migration: the key in its Client ID Metadata Document. Such a client MUST authenticate the migration request and the code redemption request ({{token-request}}), as a confidential client does at a pushed authorization request endpoint ({{Section 2.1 of RFC9126}}).
+
+In the migration request, which is a JSON object, `client_assertion_type` and `client_assertion` are members of that object. In the code redemption request they are form parameters, as in {{RFC7523}}.
+
+`client_assertion_type`:
+: `urn:ietf:params:oauth:client-assertion-type:jwt-bearer`.
+
+`client_assertion`:
+: A JWT as defined for client authentication in {{RFC7523}}, with `iss` and `sub` set to the Client ID Metadata Document URL and `aud` set to the IdP's issuer identifier. It contains `exp`, which SHOULD be no more than five minutes after the time of issue, and `jti`.
+
+The IdP MUST verify the assertion with a key from the Client ID Metadata Document or its `jwks_uri`, and MUST verify that `iss` and `sub` are identical to the `client_id` of the request. It SHOULD reject an assertion whose `jti` it has already seen. Because the `client_id` URL and the `jwks_uri` have the origin of the Assertion Consumer Service URL ({{request-validation}}), a valid assertion shows that the request was sent by a party holding a key published at the SP's origin ({{request-authentication}}).
+
+~~~
+POST /saml/migrate/request HTTP/1.1
+Host: idp.example
+Content-Type: application/json
+
+{
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "redirect_uri": "https://app.example/t/acme/migrate/callback",
+  "state": "af0ifjsldkj",
+  "code_challenge": "ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY",
+  "code_challenge_method": "S256",
+  "client_id": "https://app.example/t/acme/client-metadata",
+  "client_assertion_type":
+    "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+  "client_assertion": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjYtMDEifQ..."
+}
+~~~
+
+A public client described by reference has no key, and its requests are not authenticated.
+
 ## Client Described by Value {#by-value}
 
 When `client_metadata` is present, it MUST contain `redirect_uris` and MAY contain `client_name`, `token_endpoint_auth_method` and other {{RFC7591}} metadata the IdP supports. The IdP assigns a `client_id`.
@@ -340,8 +379,11 @@ On receiving a migration request the IdP MUST:
    * the `client_id` URL, if the client is described by reference;
    * the client's `jwks_uri`, if it has one.
 3. For a client described by reference, perform the checks in {{by-reference}}. For a client described by value, verify that `client_metadata` does not contain `jwks` ({{by-value}}).
+4. For a client described by reference whose `token_endpoint_auth_method` is `private_key_jwt`, verify the client assertion ({{client-assertion}}). For any other client, verify that the request contains no client assertion.
 
-If any of these fail, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in {{Section 2.3 of RFC9126}}, using the `invalid_request` error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.
+The origin check of step 2 comes before any key is used, so that the assertion is only ever verified with a key fetched from the SP's origin.
+
+If the client assertion is missing or invalid, the IdP responds with HTTP status 401 and the `invalid_client` error code. If any other check fails, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in {{Section 2.3 of RFC9126}}, using the `invalid_request` error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.
 
 Otherwise the IdP stores the request and responds with HTTP status 201 and a JSON object containing:
 
@@ -484,7 +526,10 @@ The SP MUST verify `state` and MUST verify that `iss` is the issuer it sent the 
 `jwks`:
 : A JWK Set containing the client's public key or keys. REQUIRED when the Migrated Client was described by value, uses `private_key_jwt` and has no `jwks_uri` ({{by-value}}); MUST NOT be sent otherwise. The IdP MUST reject a set that contains private key parameters.
 
-The request carries no client authentication: the client has no credentials until this exchange completes. The code is bound to the requester by PKCE, which is also what ensures that only the party that started the migration can register a key for the client.
+`client_assertion_type`, `client_assertion`:
+: A client assertion as described in {{client-assertion}}. REQUIRED when the migration request was authenticated; MUST NOT be sent otherwise. The IdP MUST verify it against the keys of the client the code was issued for, and MUST reject the request with `invalid_client` if it is missing or invalid.
+
+For any other client the request carries no client authentication: a client described by value has no credentials until this exchange completes. The code is bound to the requester by PKCE, which is also what ensures that only the party that started the migration can register a key for the client. A client that authenticates still sends `code_verifier`.
 
 ~~~
 POST /saml/migrate/token HTTP/1.1
@@ -498,7 +543,7 @@ code=95d41e6752d6...&code_verifier=dBjftJeZ4CVP...
 
 If the request was deferred, the response is the one described in {{deferred}}.
 
-The IdP MUST invalidate the code on first use, whether or not the request succeeds. Errors are returned as in {{Section 5.2 of RFC6749}}, using `invalid_grant` for an unknown, expired or used code, a `redirect_uri` mismatch, or a failed PKCE check.
+The IdP MUST invalidate the code on first use, whether or not the request succeeds. Errors are returned as in {{Section 5.2 of RFC6749}}, using `invalid_grant` for an unknown, expired or used code, a `redirect_uri` mismatch, or a failed PKCE check, and `invalid_client` for a missing or invalid client assertion.
 
 # Migration Response {#response}
 
@@ -666,23 +711,27 @@ Origin is a coarse boundary. In multi-tenant SPs that distinguish tenants by pat
 
 ## Request Authentication {#request-authentication}
 
-The migration request is not authenticated: before migration the SP has no credential that the IdP could check. Anyone can send one and obtain a `request_uri`, but an attacker who then gets an IdP administrator to open it succeeds only in having that administrator approve a client bound to the SP's own origin. The code is delivered to that origin with a `state` the SP did not issue, so the SP discards it and the attacker, who holds the PKCE verifier, never receives the code. SPs that sign SAML authentication requests MAY additionally be required by the IdP to sign the migration request with the same key, sending it as a JWT; this specification does not define that further.
+A migration request for a client described by reference that uses `private_key_jwt` is authenticated ({{client-assertion}}). The key is one published at the origin of the Assertion Consumer Service URL, so the IdP knows that such a request was sent by a party in control of the origin to which it already sends assertions. Nobody else can have a request for that client stored, shown to an administrator or approved, and a code issued for it is of no use to anyone else, even together with the PKCE verifier. The assertion shows who sent the request; it is still the origin rule that ties that sender to the SAML service provider.
 
-Sending the request directly means the user at the IdP cannot change what the SP asked for, and what the administrator approves is exactly what the SP sent. It does not tell the IdP who sent it.
+Any other migration request is not authenticated: before migration, an SP described by value, or one that is a public client, has no credential that the IdP could check. Anyone can send such a request and obtain a `request_uri`, but an attacker who then gets an IdP administrator to open it succeeds only in having that administrator approve a client bound to the SP's own origin. The code is delivered to that origin with a `state` the SP did not issue, so the SP discards it and the attacker, who holds the PKCE verifier, never receives the code. SPs that sign SAML authentication requests MAY additionally be required by the IdP to sign the migration request with the same key, sending it as a JWT; this specification does not define that further.
+
+An attacker cannot avoid authentication by describing by value a client that the SP publishes by reference: the result would be a different client, with an identifier the IdP assigns, that the SP never learns of. That request is nonetheless one the SP did not send, and an administrator who approves it leaves the IdP with a Migrated Client the SP knows nothing about. An IdP MAY therefore accept only authenticated requests, for all service providers or for those it chooses, and SHOULD accept only authenticated requests for a service provider whose current Migrated Client was created by one.
+
+Sending the request directly means the user at the IdP cannot change what the SP asked for, and what the administrator approves is exactly what the SP sent. Unless the request is authenticated, it does not tell the IdP who sent it.
 
 ## The Request Endpoint
 
-Because `saml_migration_request_endpoint` accepts requests from anyone, the IdP SHOULD limit the rate of requests, the size of a request and the number of stored requests for each service provider, and SHOULD keep `request_uri` lifetimes short. A request for an entity ID the IdP does not know is rejected, which lets a caller learn whether an entity ID is registered with that issuer. Entity IDs are not secret, and are disclosed in every SAML request and assertion, but an IdP concerned about this MAY accept such a request and reject its `request_uri` when it is presented.
+Because `saml_migration_request_endpoint` accepts unauthenticated requests from anyone, and has to retrieve a Client ID Metadata Document before it can verify an authenticated one, the IdP SHOULD limit the rate of requests, the size of a request and the number of stored requests for each service provider, and SHOULD keep `request_uri` lifetimes short. A request for an entity ID the IdP does not know is rejected, which lets a caller learn whether an entity ID is registered with that issuer. Entity IDs are not secret, and are disclosed in every SAML request and assertion, but an IdP concerned about this MAY accept such a request and reject its `request_uri` when it is presented.
 
 The SP MUST bind `state` to the administrator's session and MUST accept the callback only in that session, to prevent an attacker from injecting the result of a migration they performed at their own IdP account.
 
 ## Deferred Approval {#sec-deferred}
 
-With deferred approval ({{deferred}}) the IdP's administrator approves a request presented by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP MUST show the administrator who presented the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP MAY limit who can have requests deferred, for example to users assigned to the service provider, and SHOULD limit how many requests can be waiting for each user and each service provider.
+With deferred approval ({{deferred}}) the IdP's administrator approves a request presented by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but, unless the request was authenticated ({{client-assertion}}), not that the SP asked for it. The IdP MUST show the administrator who presented the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP MAY limit who can have requests deferred, for example to users assigned to the service provider, and SHOULD limit how many requests can be waiting for each user and each service provider.
 
 A `deferral_code` can be valid for days, and the SP has no credential at the IdP with which to protect it. Requiring each polling request to be signed with the client's key is what binds it: a stolen `deferral_code` is of no use without that key. This is why requests for clients that authenticate with a secret are not deferred.
 
-Whose key that is depends on how the client was described. For a client described by reference, or by value with a `jwks_uri`, the key is fetched from the SP's origin, so only the SP can collect the result, whoever presented the request. For a client whose key is registered at redemption ({{by-value}}), the key belongs to whoever redeemed the code, and the code was delivered in the browser of the user who presented the request. The approving administrator is then trusting that user with the client's key: a user acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. An IdP MAY defer only requests for clients whose keys come from the SP's origin.
+Whose key that is depends on how the client was described. For a client described by reference, or by value with a `jwks_uri`, the key is fetched from the SP's origin, so only the SP can collect the result, whoever presented the request. For a client whose key is registered at redemption ({{by-value}}), the key belongs to whoever redeemed the code, and the code was delivered in the browser of the user who presented the request. The approving administrator is then trusting that user with the client's key: a user acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. An IdP MAY defer only requests for clients whose keys come from the SP's origin, or only requests that were authenticated.
 
 A request is shown to an administrator only after its code has been redeemed. A request that somebody pushed and had an unsuspecting user open therefore never reaches an administrator: its code goes to the SP, which did not ask for it and does not redeem it.
 
@@ -792,7 +841,8 @@ This section registers `application/saml-migration-response+jwt` in the "Media T
 # Open Questions
 
 * Whether client secrets should be supported at all, given that the SP can always register a key.
-* Whether the code redemption request should carry proof of possession of the registered key, for example a client assertion signed with it.
+* Whether the code redemption request of a client described by value should carry proof of possession of the registered key, for example a client assertion signed with it, as that of a client described by reference does.
+* Whether a client described by value with a `jwks_uri` should authenticate the migration request as well, and what identifier its assertion would carry before a `client_id` has been assigned.
 * Whether clients described by reference, which have nothing to register or receive when redeeming the code, could receive the signed response directly in the redirect.
 * Whether the migration request should be form-encoded, as a pushed authorization request is, rather than JSON.
 * Whether signed migration requests should be defined here for SPs that have a SAML signing key.
