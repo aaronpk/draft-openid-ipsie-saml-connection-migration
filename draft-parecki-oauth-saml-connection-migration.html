@@ -1180,6 +1180,9 @@ svg {
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
                 <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-client-described-by-value" class="internal xref">Client Described by Value</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-validating-the-request" class="internal xref">Validating the Request</a></p>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
@@ -1223,25 +1226,28 @@ svg {
                 <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-request-authentication" class="internal xref">Request Authentication</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3">
-                <p id="section-toc.1-1.12.2.3.1"><a href="#section-12.3" class="auto internal xref">12.3</a>.  <a href="#name-deferred-approval-2" class="internal xref">Deferred Approval</a></p>
+                <p id="section-toc.1-1.12.2.3.1"><a href="#section-12.3" class="auto internal xref">12.3</a>.  <a href="#name-the-request-endpoint" class="internal xref">The Request Endpoint</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.4">
-                <p id="section-toc.1-1.12.2.4.1"><a href="#section-12.4" class="auto internal xref">12.4</a>.  <a href="#name-mix-up-and-substitution" class="internal xref">Mix-Up and Substitution</a></p>
+                <p id="section-toc.1-1.12.2.4.1"><a href="#section-12.4" class="auto internal xref">12.4</a>.  <a href="#name-deferred-approval-2" class="internal xref">Deferred Approval</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.5">
-                <p id="section-toc.1-1.12.2.5.1"><a href="#section-12.5" class="auto internal xref">12.5</a>.  <a href="#name-key-strength-and-reuse" class="internal xref">Key Strength and Reuse</a></p>
+                <p id="section-toc.1-1.12.2.5.1"><a href="#section-12.5" class="auto internal xref">12.5</a>.  <a href="#name-mix-up-and-substitution" class="internal xref">Mix-Up and Substitution</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.6">
-                <p id="section-toc.1-1.12.2.6.1"><a href="#section-12.6" class="auto internal xref">12.6</a>.  <a href="#name-key-registration" class="internal xref">Key Registration</a></p>
+                <p id="section-toc.1-1.12.2.6.1"><a href="#section-12.6" class="auto internal xref">12.6</a>.  <a href="#name-key-strength-and-reuse" class="internal xref">Key Strength and Reuse</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.7">
-                <p id="section-toc.1-1.12.2.7.1"><a href="#section-12.7" class="auto internal xref">12.7</a>.  <a href="#name-fetching-client-metadata" class="internal xref">Fetching Client Metadata</a></p>
+                <p id="section-toc.1-1.12.2.7.1"><a href="#section-12.7" class="auto internal xref">12.7</a>.  <a href="#name-key-registration" class="internal xref">Key Registration</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.8">
-                <p id="section-toc.1-1.12.2.8.1"><a href="#section-12.8" class="auto internal xref">12.8</a>.  <a href="#name-name-identifier-disclosure" class="internal xref">Name Identifier Disclosure</a></p>
+                <p id="section-toc.1-1.12.2.8.1"><a href="#section-12.8" class="auto internal xref">12.8</a>.  <a href="#name-fetching-client-metadata" class="internal xref">Fetching Client Metadata</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.9">
-                <p id="section-toc.1-1.12.2.9.1"><a href="#section-12.9" class="auto internal xref">12.9</a>.  <a href="#name-downgrade" class="internal xref">Downgrade</a></p>
+                <p id="section-toc.1-1.12.2.9.1"><a href="#section-12.9" class="auto internal xref">12.9</a>.  <a href="#name-name-identifier-disclosure" class="internal xref">Name Identifier Disclosure</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.10">
+                <p id="section-toc.1-1.12.2.10.1"><a href="#section-12.10" class="auto internal xref">12.10</a>. <a href="#name-downgrade" class="internal xref">Downgrade</a></p>
 </li>
             </ul>
 </li>
@@ -1307,7 +1313,7 @@ svg {
           <p id="section-1-3.3.1">Both sides agree on a name identifier for each user.<a href="#section-1-3.3.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="section-1-4">This specification uses those three things. The service provider asks the identity provider, through the administrator's browser, to create an OpenID Connect client that replaces a named SAML service provider. The identity provider binds the new client to the service provider's registered web origin, obtains the administrator's approval, and returns the client configuration in a response signed with its SAML signing key, which the service provider verifies with the certificate it already has. ID Tokens issued to the new client carry the user's SAML name identifier in the <code>sub_id</code> claim so that the service provider can find the existing account.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-4">This specification uses those three things. The service provider asks the identity provider to create an OpenID Connect client that replaces a named SAML service provider. The identity provider binds the new client to the service provider's registered web origin, obtains the administrator's approval, and returns the client configuration in a response signed with its SAML signing key, which the service provider verifies with the certificate it already has. ID Tokens issued to the new client carry the user's SAML name identifier in the <code>sub_id</code> claim so that the service provider can find the existing account.<a href="#section-1-4" class="pilcrow">¶</a></p>
 <p id="section-1-5">The client can be described in two ways: by reference, using a Client ID Metadata Document <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>, or by value, in which case the identity provider issues a client identifier and the service provider registers its public key when it collects the response. Either way the client authenticates with a key it already holds and no shared secret needs to be issued.<a href="#section-1-5" class="pilcrow">¶</a></p>
 <div id="conventions-and-terminology">
 <section id="section-1.1">
@@ -1357,19 +1363,23 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
       |  click "Migrate"       |                            |
       |-----------------------&gt;|  (1) discovery             |
       |                        |---------------------------&gt;|
-      |  (2) migration request |                            |
+      |                        |  (2) push request          |
+      |                        |---------------------------&gt;|
+      |                        |      request_uri           |
+      |                        |&lt;---------------------------|
+      |  (3) request_uri       |                            |
       |&lt;-----------------------|                            |
       |----------------------------------------------------&gt;|
-      |                        |     (3) checks + approval  |
-      |  (4) code, state, iss  |                            |
+      |                        |     (4) approval           |
+      |  (5) code, state, iss  |                            |
       |&lt;----------------------------------------------------|
-      |-----------------------&gt;|  (5) code + code_verifier  |
+      |-----------------------&gt;|  (6) code + code_verifier  |
       |                        |---------------------------&gt;|
-      |                        |  (6) signed response       |
+      |                        |  (7) signed response       |
       |                        |&lt;---------------------------|
       |                        |  verify with SAML cert     |
       |                        |  store as pending          |
-      |  (7) test, then activate                            |
+      |  (8) test, then activate                            |
 </pre><a href="#section-2-1" class="pilcrow">¶</a>
 </div>
 <ol start="1" type="1" class="normal type-1" id="section-2-2">
@@ -1377,22 +1387,25 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
           <p id="section-2-2.1.1">The SP locates the IdP's OpenID Provider and confirms the two are the same party (<a href="#discovery" class="auto internal xref">Section 3</a>).<a href="#section-2-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.2">
-          <p id="section-2-2.2.1">The SP redirects the administrator to the IdP's migration endpoint (<a href="#request" class="auto internal xref">Section 4</a>).<a href="#section-2-2.2.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.2.1">The SP sends the migration request directly to the IdP, which validates it against its record of the SP and returns a <code>request_uri</code> (<a href="#request" class="auto internal xref">Section 4</a>).<a href="#section-2-2.2.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.3">
-          <p id="section-2-2.3.1">The IdP validates the request against its record of the SP and asks the administrator to approve (<a href="#processing" class="auto internal xref">Section 5</a>). If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is (<a href="#deferred" class="auto internal xref">Section 5.1</a>).<a href="#section-2-2.3.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.3.1">The SP redirects the administrator to the IdP's migration endpoint with the <code>request_uri</code> (<a href="#processing" class="auto internal xref">Section 5</a>).<a href="#section-2-2.3.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.4">
-          <p id="section-2-2.4.1">The IdP creates the Migrated Client and redirects back with a code.<a href="#section-2-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.4.1">The IdP asks the administrator to approve. If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is (<a href="#deferred" class="auto internal xref">Section 5.1</a>).<a href="#section-2-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.5">
-          <p id="section-2-2.5.1">The SP redeems the code (<a href="#token-request" class="auto internal xref">Section 6</a>).<a href="#section-2-2.5.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.5.1">The IdP creates the Migrated Client and redirects back with a code.<a href="#section-2-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.6">
-          <p id="section-2-2.6.1">The IdP returns the client configuration as a JWT signed with its SAML signing key (<a href="#response" class="auto internal xref">Section 7</a>).<a href="#section-2-2.6.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.6.1">The SP redeems the code (<a href="#token-request" class="auto internal xref">Section 6</a>).<a href="#section-2-2.6.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.7">
-          <p id="section-2-2.7.1">The SP tests and activates the new connection (<a href="#cutover" class="auto internal xref">Section 9</a>). On each user's first OpenID Connect sign-in, the SP links the account using <code>sub_id</code> (<a href="#continuity" class="auto internal xref">Section 8</a>).<a href="#section-2-2.7.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.7.1">The IdP returns the client configuration as a JWT signed with its SAML signing key (<a href="#response" class="auto internal xref">Section 7</a>).<a href="#section-2-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.8">
+          <p id="section-2-2.8.1">The SP tests and activates the new connection (<a href="#cutover" class="auto internal xref">Section 9</a>). On each user's first OpenID Connect sign-in, the SP links the account using <code>sub_id</code> (<a href="#continuity" class="auto internal xref">Section 8</a>).<a href="#section-2-2.8.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
 </section>
@@ -1411,27 +1424,33 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
 <p id="section-3.1-1">An IdP supporting this specification includes the following in its OpenID Provider metadata <span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span> <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>:<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-3.1-2">
           <dt id="section-3.1-2.1">
-<code>saml_migration_endpoint</code>:</dt>
+<code>saml_migration_request_endpoint</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-3.1-2.2">
-            <p id="section-3.1-2.2.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint to which migration requests are sent in the user agent.<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-3.1-2.2.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint to which the SP sends a migration request.<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-3.1-2.3">
-<code>saml_migration_token_endpoint</code>:</dt>
+<code>saml_migration_endpoint</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-3.1-2.4">
-            <p id="section-3.1-2.4.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint at which a migration code is redeemed.<a href="#section-3.1-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-3.1-2.4.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint to which the administrator's user agent is sent with the resulting <code>request_uri</code>.<a href="#section-3.1-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-3.1-2.5">
-<code>saml_idp_entity_id</code>:</dt>
+<code>saml_migration_token_endpoint</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-3.1-2.6">
-            <p id="section-3.1-2.6.1"><span class="bcp14">OPTIONAL</span>. The SAML entity ID of the identity provider operated by the same party as this issuer. An IdP that uses one SAML entity ID for all of the issuer's service providers <span class="bcp14">SHOULD</span> include it. An IdP that uses a different SAML entity ID for each service provider omits it.<a href="#section-3.1-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-3.1-2.6.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint at which a migration code is redeemed.<a href="#section-3.1-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-3.1-2.7">
-<code>saml_migration_client_id_metadata_document_supported</code>:</dt>
+<code>saml_idp_entity_id</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-3.1-2.8">
-            <p id="section-3.1-2.8.1"><span class="bcp14">OPTIONAL</span>. Boolean. <code>true</code> if a Client ID Metadata Document URL is accepted as the <code>client_id</code> of a migration request. Default is <code>false</code>. This is distinct from <code>client_id_metadata_document_supported</code>, which says such clients are accepted without prior arrangement at the authorization endpoint.<a href="#section-3.1-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-3.1-2.8.1"><span class="bcp14">OPTIONAL</span>. The SAML entity ID of the identity provider operated by the same party as this issuer. An IdP that uses one SAML entity ID for all of the issuer's service providers <span class="bcp14">SHOULD</span> include it. An IdP that uses a different SAML entity ID for each service provider omits it.<a href="#section-3.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.9">
+<code>saml_migration_client_id_metadata_document_supported</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.10">
+            <p id="section-3.1-2.10.1"><span class="bcp14">OPTIONAL</span>. Boolean. <code>true</code> if a Client ID Metadata Document URL is accepted as the <code>client_id</code> of a migration request. Default is <code>false</code>. This is distinct from <code>client_id_metadata_document_supported</code>, which says such clients are accepted without prior arrangement at the authorization endpoint.<a href="#section-3.1-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -1439,6 +1458,7 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
 <pre>
 {
   "issuer": "https://idp.example/",
+  "saml_migration_request_endpoint": "https://idp.example/saml/migrate/request",
   "saml_migration_endpoint": "https://idp.example/saml/migrate",
   "saml_migration_token_endpoint": "https://idp.example/saml/migrate/token",
   "saml_idp_entity_id": "https://idp.example/saml/metadata",
@@ -1495,48 +1515,70 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
       <h2 id="name-migration-request">
 <a href="#section-4" class="section-number selfRef">4. </a><a href="#name-migration-request" class="section-name selfRef">Migration Request</a>
       </h2>
-<p id="section-4-1">The SP sends the administrator's user agent to <code>saml_migration_endpoint</code> with the following parameters in the query string:<a href="#section-4-1" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-4-2">
-        <dt id="section-4-2.1">
+<p id="section-4-1">The migration request does not travel through the browser. As with a pushed authorization request <span>[<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>, the SP sends it directly to the IdP and receives a reference, and only the reference is passed through the administrator's user agent. The client description is therefore not limited by URL length, cannot be altered by the user, and does not appear in browser history or logs.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">The SP makes a POST request to <code>saml_migration_request_endpoint</code> with a JSON object as the body (<code>Content-Type: application/json</code>) containing:<a href="#section-4-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-3">
+        <dt id="section-4-3.1">
 <code>saml_sp_entity_id</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-2.2">
-          <p id="section-4-2.2.1"><span class="bcp14">REQUIRED</span>. The SAML entity ID of the service provider whose connection is being migrated.<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-3.2">
+          <p id="section-4-3.2.1"><span class="bcp14">REQUIRED</span>. The SAML entity ID of the service provider whose connection is being migrated.<a href="#section-4-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-4-2.3">
+<dt id="section-4-3.3">
 <code>redirect_uri</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-2.4">
-          <p id="section-4-2.4.1"><span class="bcp14">REQUIRED</span>. Where the migration response is sent. This is an endpoint of the migration flow, not necessarily one of the client's OpenID Connect redirect URIs.<a href="#section-4-2.4.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-3.4">
+          <p id="section-4-3.4.1"><span class="bcp14">REQUIRED</span>. Where the user agent is sent after approval. This is an endpoint of the migration flow, not necessarily one of the client's OpenID Connect redirect URIs.<a href="#section-4-3.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-4-2.5">
+<dt id="section-4-3.5">
 <code>state</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-2.6">
-          <p id="section-4-2.6.1"><span class="bcp14">REQUIRED</span>. An opaque value bound to the administrator's session at the SP.<a href="#section-4-2.6.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-3.6">
+          <p id="section-4-3.6.1"><span class="bcp14">REQUIRED</span>. An opaque value bound to the administrator's session at the SP.<a href="#section-4-3.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-4-2.7">
+<dt id="section-4-3.7">
 <code>code_challenge</code>, <code>code_challenge_method</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-2.8">
-          <p id="section-4-2.8.1"><span class="bcp14">REQUIRED</span>. As defined in <span>[<a href="#RFC7636" class="cite xref">RFC7636</a>]</span>. <code>code_challenge_method</code> <span class="bcp14">MUST</span> be <code>S256</code>.<a href="#section-4-2.8.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-3.8">
+          <p id="section-4-3.8.1"><span class="bcp14">REQUIRED</span>. As defined in <span>[<a href="#RFC7636" class="cite xref">RFC7636</a>]</span>. <code>code_challenge_method</code> <span class="bcp14">MUST</span> be <code>S256</code>.<a href="#section-4-3.8.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
-<p id="section-4-3">and exactly one of:<a href="#section-4-3" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-4-4">
-        <dt id="section-4-4.1">
+<p id="section-4-4">and exactly one of:<a href="#section-4-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-5">
+        <dt id="section-4-5.1">
 <code>client_id</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-4.2">
-          <p id="section-4-4.2.1">A Client ID Metadata Document URL (<a href="#by-reference" class="auto internal xref">Section 4.1</a>).<a href="#section-4-4.2.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-5.2">
+          <p id="section-4-5.2.1">A Client ID Metadata Document URL (<a href="#by-reference" class="auto internal xref">Section 4.1</a>).<a href="#section-4-5.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-4-4.3">
+<dt id="section-4-5.3">
 <code>client_metadata</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-4-4.4">
-          <p id="section-4-4.4.1">A JSON object of client metadata as defined in <span>[<a href="#RFC7591" class="cite xref">RFC7591</a>]</span> (<a href="#by-value" class="auto internal xref">Section 4.2</a>).<a href="#section-4-4.4.1" class="pilcrow">¶</a></p>
+        <dd style="margin-left: 1.5em" id="section-4-5.4">
+          <p id="section-4-5.4.1">A JSON object of client metadata as defined in <span>[<a href="#RFC7591" class="cite xref">RFC7591</a>]</span> (<a href="#by-value" class="auto internal xref">Section 4.2</a>).<a href="#section-4-5.4.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
+<p id="section-4-6">The request carries no client authentication: the SP has no credentials at the IdP, and what the IdP knows about it is the SAML service provider record (<a href="#request-authentication" class="auto internal xref">Section 12.2</a>).<a href="#section-4-6" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-4-7">
+<pre>
+POST /saml/migrate/request HTTP/1.1
+Host: idp.example
+Content-Type: application/json
+
+{
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "redirect_uri": "https://app.example/t/acme/migrate/callback",
+  "state": "af0ifjsldkj",
+  "code_challenge": "ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY",
+  "code_challenge_method": "S256",
+  "client_metadata": {
+    "client_name": "Acme on app.example",
+    "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+    "token_endpoint_auth_method": "private_key_jwt"
+  }
+}
+</pre><a href="#section-4-7" class="pilcrow">¶</a>
+</div>
 <div id="by-reference">
 <section id="section-4.1">
         <h3 id="name-client-described-by-referen">
@@ -1551,7 +1593,7 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-4.1-3">The IdP <span class="bcp14">MUST</span> reject the request unless the document's <code>saml_sp_entity_id</code> is identical to the <code>saml_sp_entity_id</code> request parameter. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">The IdP <span class="bcp14">MUST</span> reject the request unless the document's <code>saml_sp_entity_id</code> is identical to the <code>saml_sp_entity_id</code> of the request. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
 <div class="lang-json sourcecode" id="section-4.1-4">
 <pre>
 {
@@ -1578,30 +1620,74 @@ appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">�
 <p id="section-4.2-2">The <span class="bcp14">RECOMMENDED</span> <code>token_endpoint_auth_method</code> is <code>private_key_jwt</code>. A client requesting it supplies its public key in one of three ways:<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.2-3.1">
-            <p id="section-4.2-3.1.1"><code>jwks_uri</code> in <code>client_metadata</code>, subject to the origin rule of <a href="#processing" class="auto internal xref">Section 5</a>;<a href="#section-4.2-3.1.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-3.1.1"><code>jwks_uri</code> in <code>client_metadata</code>, subject to the origin rule of <a href="#request-validation" class="auto internal xref">Section 4.3</a>;<a href="#section-4.2-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.2-3.2">
             <p id="section-4.2-3.2.1"><code>jwks</code> in <code>client_metadata</code>;<a href="#section-4.2-3.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.2-3.3">
-            <p id="section-4.2-3.3.1">neither, in which case it <span class="bcp14">MUST</span> send the key in the <code>jwks</code> parameter when redeeming the code (<a href="#token-request" class="auto internal xref">Section 6</a>). This keeps the key out of the front-channel request and lets the SP register it directly with the IdP.<a href="#section-4.2-3.3.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-3.3.1">neither, in which case it <span class="bcp14">MUST</span> send the key in the <code>jwks</code> parameter when redeeming the code (<a href="#token-request" class="auto internal xref">Section 6</a>). The key is then registered only by a party that both made the request and received the code at the SP's origin (<a href="#key-registration" class="auto internal xref">Section 12.7</a>).<a href="#section-4.2-3.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-4.2-4">In the third case the IdP creates the client on approval with no key, so that nothing can authenticate as it until the code is redeemed.<a href="#section-4.2-4" class="pilcrow">¶</a></p>
 <p id="section-4.2-5">An IdP <span class="bcp14">MAY</span> also support <code>client_secret_basic</code> and <code>client_secret_post</code> for SPs that cannot sign client assertions, in which case it generates a <code>client_secret</code> and returns it in the response.<a href="#section-4.2-5" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-4.2-6">
+</section>
+</div>
+<div id="request-validation">
+<section id="section-4.3">
+        <h3 id="name-validating-the-request">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-validating-the-request" class="section-name selfRef">Validating the Request</a>
+        </h3>
+<p id="section-4.3-1">On receiving a migration request the IdP <span class="bcp14">MUST</span>:<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-4.3-2">
+<li id="section-4.3-2.1">
+            <p id="section-4.3-2.1.1">Find the SAML service provider record whose entity ID is <code>saml_sp_entity_id</code>.<a href="#section-4.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-4.3-2.2">
+            <p id="section-4.3-2.2.1">Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider (<a href="#origin-binding" class="auto internal xref">Section 12.1</a>):<a href="#section-4.3-2.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.3-2.2.2.1">
+                <p id="section-4.3-2.2.2.1.1"><code>redirect_uri</code>;<a href="#section-4.3-2.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-4.3-2.2.2.2">
+                <p id="section-4.3-2.2.2.2.1">every entry in the client's <code>redirect_uris</code>;<a href="#section-4.3-2.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-4.3-2.2.2.3">
+                <p id="section-4.3-2.2.2.3.1">the <code>client_id</code> URL and the <code>jwks_uri</code>, if the client is described by reference.<a href="#section-4.3-2.2.2.3.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+</li>
+          <li id="section-4.3-2.3">
+            <p id="section-4.3-2.3.1">For a client described by reference, perform the checks in <a href="#by-reference" class="auto internal xref">Section 4.1</a>.<a href="#section-4.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-4.3-3">If any of these fail, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in <span><a href="https://rfc-editor.org/rfc/rfc9126#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>, using the <code>invalid_request</code> error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.<a href="#section-4.3-3" class="pilcrow">¶</a></p>
+<p id="section-4.3-4">Otherwise the IdP stores the request and responds with HTTP status 201 and a JSON object containing:<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.3-5">
+          <dt id="section-4.3-5.1">
+<code>request_uri</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.3-5.2">
+            <p id="section-4.3-5.2.1"><span class="bcp14">REQUIRED</span>. A reference to the stored request, for use at <code>saml_migration_endpoint</code>. It <span class="bcp14">MUST</span> contain a value that cannot be guessed, as required of the <code>request_uri</code> in <span><a href="https://rfc-editor.org/rfc/rfc9126#section-2.2" class="relref">Section 2.2</a> of [<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>.<a href="#section-4.3-5.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.3-5.3">
+<code>expires_in</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.3-5.4">
+            <p id="section-4.3-5.4.1"><span class="bcp14">REQUIRED</span>. The lifetime of the <code>request_uri</code> in seconds. It needs to be long enough for the administrator to sign in at the IdP, and <span class="bcp14">SHOULD NOT</span> exceed ten minutes.<a href="#section-4.3-5.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<div class="alignLeft art-text artwork" id="section-4.3-6">
 <pre>
-GET /saml/migrate?saml_sp_entity_id=https%3A%2F%2Fapp.example%2Ft%2Facme
-  &amp;redirect_uri=https%3A%2F%2Fapp.example%2Ft%2Facme%2Fmigrate%2Fcallback
-  &amp;state=af0ifjsldkj
-  &amp;code_challenge=ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY
-  &amp;code_challenge_method=S256
-  &amp;client_metadata=%7B%22client_name%22%3A%22Acme%20on%20app.example%22%2C
-    %22redirect_uris%22%3A%5B%22https%3A%2F%2Fapp.example%2Ft%2Facme%2F
-    oidc%2Fcallback%22%5D%2C%22token_endpoint_auth_method%22%3A
-    %22private_key_jwt%22%7D HTTP/1.1
-Host: idp.example
-</pre><a href="#section-4.2-6" class="pilcrow">¶</a>
+HTTP/1.1 201 Created
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "request_uri": "urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c",
+  "expires_in": 300
+}
+</pre><a href="#section-4.3-6" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1612,65 +1698,55 @@ Host: idp.example
       <h2 id="name-identity-provider-processin">
 <a href="#section-5" class="section-number selfRef">5. </a><a href="#name-identity-provider-processin" class="section-name selfRef">Identity Provider Processing</a>
       </h2>
-<p id="section-5-1">On receiving a migration request the IdP <span class="bcp14">MUST</span>, before redirecting anywhere:<a href="#section-5-1" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-5-2">
-<li id="section-5-2.1">
-          <p id="section-5-2.1.1">Find the SAML service provider record whose entity ID is <code>saml_sp_entity_id</code>.<a href="#section-5-2.1.1" class="pilcrow">¶</a></p>
-</li>
-        <li id="section-5-2.2">
-          <p id="section-5-2.2.1">Authenticate the user.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
-</li>
-        <li id="section-5-2.3">
-          <p id="section-5-2.3.1">Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider (<a href="#origin-binding" class="auto internal xref">Section 12.1</a>):<a href="#section-5-2.3.1" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-5-2.3.2.1">
-              <p id="section-5-2.3.2.1.1"><code>redirect_uri</code>;<a href="#section-5-2.3.2.1.1" class="pilcrow">¶</a></p>
-</li>
-            <li class="normal" id="section-5-2.3.2.2">
-              <p id="section-5-2.3.2.2.1">every entry in the client's <code>redirect_uris</code>;<a href="#section-5-2.3.2.2.1" class="pilcrow">¶</a></p>
-</li>
-            <li class="normal" id="section-5-2.3.2.3">
-              <p id="section-5-2.3.2.3.1">the <code>client_id</code> URL and the <code>jwks_uri</code>, if the client is described by reference.<a href="#section-5-2.3.2.3.1" class="pilcrow">¶</a></p>
-</li>
-          </ul>
-</li>
-        <li id="section-5-2.4">
-          <p id="section-5-2.4.1">For a client described by reference, perform the checks in <a href="#by-reference" class="auto internal xref">Section 4.1</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
-</li>
-      </ol>
-<p id="section-5-3">If any of these fail, the IdP <span class="bcp14">MUST</span> display an error and <span class="bcp14">MUST NOT</span> redirect to <code>redirect_uri</code>.<a href="#section-5-3" class="pilcrow">¶</a></p>
-<p id="section-5-4">The IdP then determines whether the user is authorized to administer that service provider. If not, it <span class="bcp14">MUST NOT</span> ask the user for approval: it either displays an error without redirecting, or holds the request for an administrator as described in <a href="#deferred" class="auto internal xref">Section 5.1</a>.<a href="#section-5-4" class="pilcrow">¶</a></p>
-<p id="section-5-5">For an authorized user, the IdP shows the administrator the service provider being replaced and the client that will be created, and asks for approval. On approval the IdP creates the Migrated Client, records its link to the service provider, and redirects to <code>redirect_uri</code> with:<a href="#section-5-5" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-5-6">
-        <dt id="section-5-6.1">
-<code>code</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-6.2">
-          <p id="section-5-6.2.1">A single-use code with a short lifetime (<span class="bcp14">RECOMMENDED</span>: no more than five minutes).<a href="#section-5-6.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="section-5-6.3">
-<code>state</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-6.4">
-          <p id="section-5-6.4.1">The value from the request.<a href="#section-5-6.4.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="section-5-6.5">
-<code>iss</code>:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-6.6">
-          <p id="section-5-6.6.1">The issuer identifier, as in <span>[<a href="#RFC9207" class="cite xref">RFC9207</a>]</span>.<a href="#section-5-6.6.1" class="pilcrow">¶</a></p>
+<p id="section-5-1">The SP sends the administrator's user agent to <code>saml_migration_endpoint</code> with a single query parameter:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-2">
+        <dt id="section-5-2.1">
+<code>request_uri</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.2">
+          <p id="section-5-2.2.1"><span class="bcp14">REQUIRED</span>. The value returned from <code>saml_migration_request_endpoint</code>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
-<p id="section-5-7">If the administrator declines, the IdP redirects with <code>error=access_denied</code>, <code>state</code> and <code>iss</code>.<a href="#section-5-7" class="pilcrow">¶</a></p>
-<p id="section-5-8">If the service provider has been migrated before, the IdP <span class="bcp14">SHOULD</span> replace the previous Migrated Client rather than accumulate clients, and <span class="bcp14">SHOULD</span> tell the administrator it is doing so.<a href="#section-5-8" class="pilcrow">¶</a></p>
-<p id="section-5-9">The IdP <span class="bcp14">MUST NOT</span> disable the SAML service provider as a consequence of migration. Removing it is a separate, later decision by the administrator (<a href="#cutover" class="auto internal xref">Section 9</a>).<a href="#section-5-9" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5-3">
+<pre>
+GET /saml/migrate?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3A
+  6esc_11ACC5bwc014ltc14eY22c HTTP/1.1
+Host: idp.example
+</pre><a href="#section-5-3" class="pilcrow">¶</a>
+</div>
+<p id="section-5-4">The IdP <span class="bcp14">MUST</span> ignore any other parameter: everything about the request is taken from what the SP sent directly. If the <code>request_uri</code> is unknown, expired or already used, the IdP <span class="bcp14">MUST</span> display an error and <span class="bcp14">MUST NOT</span> redirect anywhere. The IdP authenticates the user. A <code>request_uri</code> leads to at most one approval, immediate or deferred, and the IdP <span class="bcp14">MUST NOT</span> accept it again after the user has been redirected to <code>redirect_uri</code>.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<p id="section-5-5">The IdP then determines whether the user is authorized to administer that service provider. If not, it <span class="bcp14">MUST NOT</span> ask the user for approval: it either displays an error without redirecting, or holds the request for an administrator as described in <a href="#deferred" class="auto internal xref">Section 5.1</a>.<a href="#section-5-5" class="pilcrow">¶</a></p>
+<p id="section-5-6">For an authorized user, the IdP shows the administrator the service provider being replaced and the client that will be created, and asks for approval. On approval the IdP creates the Migrated Client, records its link to the service provider, and redirects to <code>redirect_uri</code> with:<a href="#section-5-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-7">
+        <dt id="section-5-7.1">
+<code>code</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.2">
+          <p id="section-5-7.2.1">A single-use code with a short lifetime (<span class="bcp14">RECOMMENDED</span>: no more than five minutes).<a href="#section-5-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-7.3">
+<code>state</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.4">
+          <p id="section-5-7.4.1">The value from the request.<a href="#section-5-7.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-7.5">
+<code>iss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.6">
+          <p id="section-5-7.6.1">The issuer identifier, as in <span>[<a href="#RFC9207" class="cite xref">RFC9207</a>]</span>.<a href="#section-5-7.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-5-8">If the administrator declines, the IdP redirects with <code>error=access_denied</code>, <code>state</code> and <code>iss</code>.<a href="#section-5-8" class="pilcrow">¶</a></p>
+<p id="section-5-9">If the service provider has been migrated before, the IdP <span class="bcp14">SHOULD</span> replace the previous Migrated Client rather than accumulate clients, and <span class="bcp14">SHOULD</span> tell the administrator it is doing so.<a href="#section-5-9" class="pilcrow">¶</a></p>
+<p id="section-5-10">The IdP <span class="bcp14">MUST NOT</span> disable the SAML service provider as a consequence of migration. Removing it is a separate, later decision by the administrator (<a href="#cutover" class="auto internal xref">Section 9</a>).<a href="#section-5-10" class="pilcrow">¶</a></p>
 <div id="deferred">
 <section id="section-5.1">
         <h3 id="name-deferred-approval">
 <a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-deferred-approval" class="section-name selfRef">Deferred Approval</a>
         </h3>
 <p id="section-5.1-1">The person who administers the application at the SP is often not an administrator at the IdP. An IdP <span class="bcp14">MAY</span> accept a migration request from such a user and hold it for one of its own administrators. Nothing else in the exchange changes: approval is given later, by someone else, and the SP collects the result by sending the request again.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
-<p id="section-5.1-2">When the checks above succeed for a user who is not authorized to administer the service provider, an IdP supporting deferred approval:<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">When a user who is not authorized to administer the service provider presents a valid <code>request_uri</code>, an IdP supporting deferred approval:<a href="#section-5.1-2" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-5.1-3">
 <li id="section-5.1-3.1">
             <p id="section-5.1-3.1.1">Records a pending approval made up of the authenticated user, <code>saml_sp_entity_id</code>, <code>redirect_uri</code> and the client description: the <code>client_id</code> URL for a client described by reference, or the <code>client_metadata</code> object for a client described by value. <code>state</code> and <code>code_challenge</code> are not part of it. A new pending approval replaces an undecided one from the same user for the same service provider.<a href="#section-5.1-3.1.1" class="pilcrow">¶</a></p>
@@ -1683,9 +1759,9 @@ Host: idp.example
 </li>
         </ol>
 <p id="section-5.1-4">The IdP <span class="bcp14">SHOULD</span> tell the requesting user when a decision has been made. If the SP publishes a <code>MigrationInitiation</code> location (<a href="#idp-initiated" class="auto internal xref">Section 10</a>), that message can link to it so that the SP starts the next step.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
-<p id="section-5.1-5">To collect the result, the SP sends a new migration request (<a href="#request" class="auto internal xref">Section 4</a>) with a fresh <code>state</code> and <code>code_challenge</code>. If the IdP holds an approved pending approval whose user is the authenticated user and whose <code>saml_sp_entity_id</code>, <code>redirect_uri</code> and client description are the same as the request's, it <span class="bcp14">MUST</span> repeat the checks of <a href="#processing" class="auto internal xref">Section 5</a> against its current record of the service provider, <span class="bcp14">SHOULD</span> ask the user to confirm, and then creates the Migrated Client and redirects with <code>code</code>, <code>state</code> and <code>iss</code> exactly as for an immediate approval. An approval is used once. If the approval is still undecided the IdP responds with <code>error=approval_pending</code> again, and if it was declined, with <code>error=access_denied</code>. A request that differs in any of those values, or comes from a different user, is a new request.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">To collect the result, the SP sends a new migration request (<a href="#request" class="auto internal xref">Section 4</a>) with a fresh <code>state</code> and <code>code_challenge</code>, and sends the user to the migration endpoint with the new <code>request_uri</code>. If the IdP holds an approved pending approval whose user is the authenticated user and whose <code>saml_sp_entity_id</code>, <code>redirect_uri</code> and client description are the same as the request's, it <span class="bcp14">MUST</span> repeat the checks of <a href="#request-validation" class="auto internal xref">Section 4.3</a> against its current record of the service provider, <span class="bcp14">SHOULD</span> ask the user to confirm, and then creates the Migrated Client and redirects with <code>code</code>, <code>state</code> and <code>iss</code> exactly as for an immediate approval. An approval is used once. If the approval is still undecided the IdP responds with <code>error=approval_pending</code> again, and if it was declined, with <code>error=access_denied</code>. A request that differs in any of those values, or comes from a different user, is a new request.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
 <p id="section-5.1-6">An IdP <span class="bcp14">SHOULD</span> expire an approval that has not been collected (for example, after seven days).<a href="#section-5.1-6" class="pilcrow">¶</a></p>
-<p id="section-5.1-7">An SP that receives <code>approval_pending</code> leaves the SAML connection as it is, tells its administrator that the IdP's administrator needs to approve, and offers to try again later. It <span class="bcp14">MUST NOT</span> reuse the <code>state</code> or PKCE verifier of the earlier request.<a href="#section-5.1-7" class="pilcrow">¶</a></p>
+<p id="section-5.1-7">An SP that receives <code>approval_pending</code> at its <code>redirect_uri</code> leaves the SAML connection as it is, tells its administrator that the IdP's administrator needs to approve, and offers to try again later. It <span class="bcp14">MUST NOT</span> reuse the <code>state</code> or PKCE verifier of the earlier request.<a href="#section-5.1-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1712,7 +1788,7 @@ Host: idp.example
 <dt id="section-6-2.5">
 <code>redirect_uri</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-6-2.6">
-          <p id="section-6-2.6.1"><span class="bcp14">REQUIRED</span>. Identical to the value in the request.<a href="#section-6-2.6.1" class="pilcrow">¶</a></p>
+          <p id="section-6-2.6.1"><span class="bcp14">REQUIRED</span>. Identical to the value in the migration request.<a href="#section-6-2.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-6-2.7">
@@ -1975,7 +2051,7 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
 <a href="#section-11" class="section-number selfRef">11. </a><a href="#name-use-with-other-configuratio" class="section-name selfRef">Use with Other Configuration Mechanisms</a>
       </h2>
 <p id="section-11-1">The request and response defined in <a href="#request" class="auto internal xref">Section 4</a> through <a href="#response" class="auto internal xref">Section 7</a> are for parties whose only relationship is the SAML connection. Where the IdP and the SP already share an authenticated channel for configuring connections, such as <span>[<a href="#FEDSETUP-CONFIG" class="cite xref">FEDSETUP-CONFIG</a>]</span>, the OpenID Connect client can be created and linked to the service provider over that channel instead, and the migration endpoints are not needed. <a href="#continuity" class="auto internal xref">Section 8</a> and <a href="#cutover" class="auto internal xref">Section 9</a> apply in the same way.<a href="#section-11-1" class="pilcrow">¶</a></p>
-<p id="section-11-2">A mechanism that replaces a SAML connection without the signed response of <a href="#response" class="auto internal xref">Section 7</a> <span class="bcp14">MUST</span> give the SP equivalent assurance that the OpenID Provider is operated by the party that operates the SAML identity provider. A channel on which the same authenticated party manages both the SAML and the OpenID Connect configuration of one connection provides this. A statement in the OpenID Provider's own metadata does not (<a href="#mix-up" class="auto internal xref">Section 12.4</a>).<a href="#section-11-2" class="pilcrow">¶</a></p>
+<p id="section-11-2">A mechanism that replaces a SAML connection without the signed response of <a href="#response" class="auto internal xref">Section 7</a> <span class="bcp14">MUST</span> give the SP equivalent assurance that the OpenID Provider is operated by the party that operates the SAML identity provider. A channel on which the same authenticated party manages both the SAML and the OpenID Connect configuration of one connection provides this. A statement in the OpenID Provider's own metadata does not (<a href="#mix-up" class="auto internal xref">Section 12.5</a>).<a href="#section-11-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="security-considerations">
@@ -1997,70 +2073,79 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
         <h3 id="name-request-authentication">
 <a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-request-authentication" class="section-name selfRef">Request Authentication</a>
         </h3>
-<p id="section-12.2-1">The migration request is unsigned. An attacker can construct one, but succeeds only in having the IdP administrator approve a client bound to the SP's own origin, whose code can be redeemed only with a PKCE verifier the attacker would also need to have delivered to them at that origin. SPs that sign SAML authentication requests <span class="bcp14">MAY</span> additionally be required by the IdP to sign the migration request with the same key, as a JWT in a <code>request</code> parameter; this specification does not define that further.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
-<p id="section-12.2-2">The SP <span class="bcp14">MUST</span> bind <code>state</code> to the administrator's session and <span class="bcp14">MUST</span> accept the callback only in that session, to prevent an attacker from injecting the result of a migration they performed at their own IdP account.<a href="#section-12.2-2" class="pilcrow">¶</a></p>
+<p id="section-12.2-1">The migration request is not authenticated: before migration the SP has no credential that the IdP could check. Anyone can send one and obtain a <code>request_uri</code>, but an attacker who then gets an IdP administrator to open it succeeds only in having that administrator approve a client bound to the SP's own origin. The code is delivered to that origin with a <code>state</code> the SP did not issue, so the SP discards it and the attacker, who holds the PKCE verifier, never receives the code. SPs that sign SAML authentication requests <span class="bcp14">MAY</span> additionally be required by the IdP to sign the migration request with the same key, sending it as a JWT; this specification does not define that further.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+<p id="section-12.2-2">Sending the request directly means the user at the IdP cannot change what the SP asked for, and what the administrator approves is exactly what the SP sent. It does not tell the IdP who sent it.<a href="#section-12.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="the-request-endpoint">
+<section id="section-12.3">
+        <h3 id="name-the-request-endpoint">
+<a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-the-request-endpoint" class="section-name selfRef">The Request Endpoint</a>
+        </h3>
+<p id="section-12.3-1">Because <code>saml_migration_request_endpoint</code> accepts requests from anyone, the IdP <span class="bcp14">SHOULD</span> limit the rate of requests, the size of a request and the number of stored requests for each service provider, and <span class="bcp14">SHOULD</span> keep <code>request_uri</code> lifetimes short. A request for an entity ID the IdP does not know is rejected, which lets a caller learn whether an entity ID is registered with that issuer. Entity IDs are not secret, and are disclosed in every SAML request and assertion, but an IdP concerned about this <span class="bcp14">MAY</span> accept such a request and reject its <code>request_uri</code> when it is presented.<a href="#section-12.3-1" class="pilcrow">¶</a></p>
+<p id="section-12.3-2">The SP <span class="bcp14">MUST</span> bind <code>state</code> to the administrator's session and <span class="bcp14">MUST</span> accept the callback only in that session, to prevent an attacker from injecting the result of a migration they performed at their own IdP account.<a href="#section-12.3-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-deferred">
-<section id="section-12.3">
+<section id="section-12.4">
         <h3 id="name-deferred-approval-2">
-<a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-deferred-approval-2" class="section-name selfRef">Deferred Approval</a>
+<a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-deferred-approval-2" class="section-name selfRef">Deferred Approval</a>
         </h3>
-<p id="section-12.3-1">With deferred approval (<a href="#deferred" class="auto internal xref">Section 5.1</a>) the IdP's administrator approves a request made by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP <span class="bcp14">MUST</span> show the administrator who made the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP <span class="bcp14">MAY</span> limit who can submit requests, for example to users assigned to the service provider, and <span class="bcp14">SHOULD</span> limit how many each user can have pending.<a href="#section-12.3-1" class="pilcrow">¶</a></p>
-<p id="section-12.3-2">The code is issued only in the browser of the user who made the request, so that user decides who redeems it. For a client whose key is given in the request or registered at redemption (<a href="#by-value" class="auto internal xref">Section 4.2</a>), this means the approving administrator is trusting the requester with the client's key: a requester acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. A client described by reference, or by value with a <code>jwks_uri</code>, takes its keys from the SP's origin whoever made the request; an IdP <span class="bcp14">MAY</span> restrict deferred approval to those.<a href="#section-12.3-2" class="pilcrow">¶</a></p>
-<p id="section-12.3-3">Binding the approval to the requesting user is what stops any other user of the IdP from collecting it, and binding it to the client description is what stops the requester from substituting a different client for the one the administrator saw.<a href="#section-12.3-3" class="pilcrow">¶</a></p>
+<p id="section-12.4-1">With deferred approval (<a href="#deferred" class="auto internal xref">Section 5.1</a>) the IdP's administrator approves a request made by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but not that the SP asked for it. The IdP <span class="bcp14">MUST</span> show the administrator who made the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP <span class="bcp14">MAY</span> limit who can submit requests, for example to users assigned to the service provider, and <span class="bcp14">SHOULD</span> limit how many each user can have pending.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
+<p id="section-12.4-2">The code is issued only in the browser of the user who presented the request, so that user decides who redeems it. For a client whose key is given in the request or registered at redemption (<a href="#by-value" class="auto internal xref">Section 4.2</a>), this means the approving administrator is trusting the requester with the client's key: a requester acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. A client described by reference, or by value with a <code>jwks_uri</code>, takes its keys from the SP's origin whoever made the request; an IdP <span class="bcp14">MAY</span> restrict deferred approval to those.<a href="#section-12.4-2" class="pilcrow">¶</a></p>
+<p id="section-12.4-3">Binding the approval to the requesting user is what stops any other user of the IdP from collecting it, and binding it to the client description is what stops the requester from substituting a different client for the one the administrator saw.<a href="#section-12.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="mix-up">
-<section id="section-12.4">
+<section id="section-12.5">
         <h3 id="name-mix-up-and-substitution">
-<a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-mix-up-and-substitution" class="section-name selfRef">Mix-Up and Substitution</a>
+<a href="#section-12.5" class="section-number selfRef">12.5. </a><a href="#name-mix-up-and-substitution" class="section-name selfRef">Mix-Up and Substitution</a>
         </h3>
-<p id="section-12.4-1">An attacker who controls the SAML metadata hint or the administrator's typing can point the SP at a different OpenID Provider. The <code>saml_idp_entity_id</code> check in <a href="#discovery" class="auto internal xref">Section 3</a>, where the OP metadata allows it, stops honest mismatches early, but an attacker's OP can claim any entity ID or none. The signature check in <a href="#response-validation" class="auto internal xref">Section 7.1</a> is what defeats this: an attacker's OP cannot produce a response that verifies under the genuine IdP's SAML certificate. SPs <span class="bcp14">MUST</span> therefore complete response validation before storing any part of the OP's configuration, and <span class="bcp14">MUST</span> take the endpoints for the new connection from the metadata of the issuer named in the validated response.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
-<p id="section-12.4-2">The <code>aud</code> claim prevents a response obtained for one service provider from being used to configure another that trusts the same IdP certificate.<a href="#section-12.4-2" class="pilcrow">¶</a></p>
+<p id="section-12.5-1">An attacker who controls the SAML metadata hint or the administrator's typing can point the SP at a different OpenID Provider. The <code>saml_idp_entity_id</code> check in <a href="#discovery" class="auto internal xref">Section 3</a>, where the OP metadata allows it, stops honest mismatches early, but an attacker's OP can claim any entity ID or none. The signature check in <a href="#response-validation" class="auto internal xref">Section 7.1</a> is what defeats this: an attacker's OP cannot produce a response that verifies under the genuine IdP's SAML certificate. SPs <span class="bcp14">MUST</span> therefore complete response validation before storing any part of the OP's configuration, and <span class="bcp14">MUST</span> take the endpoints for the new connection from the metadata of the issuer named in the validated response.<a href="#section-12.5-1" class="pilcrow">¶</a></p>
+<p id="section-12.5-2">The <code>aud</code> claim prevents a response obtained for one service provider from being used to configure another that trusts the same IdP certificate.<a href="#section-12.5-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="key-strength-and-reuse">
-<section id="section-12.5">
+<section id="section-12.6">
         <h3 id="name-key-strength-and-reuse">
-<a href="#section-12.5" class="section-number selfRef">12.5. </a><a href="#name-key-strength-and-reuse" class="section-name selfRef">Key Strength and Reuse</a>
+<a href="#section-12.6" class="section-number selfRef">12.6. </a><a href="#name-key-strength-and-reuse" class="section-name selfRef">Key Strength and Reuse</a>
         </h3>
-<p id="section-12.5-1">This protocol makes the SAML signing key authoritative for client registration, in addition to assertions. That does not expand what a holder of the key can do, since they can already assert any identity to the SP, but it does mean the OpenID Connect connection is no stronger than the SAML one was at the moment of migration. The explicit <code>typ</code> prevents a migration response from being confused with any other JWT, and a JWT cannot be mistaken for an XML signature.<a href="#section-12.5-1" class="pilcrow">¶</a></p>
-<p id="section-12.5-2">Using a key published for one protocol to verify an object of another is normally something to avoid, and this specification does it in exactly one place. The migration response is the only object the SP verifies with the SAML certificate, and it does so once, to establish that the OpenID Provider belongs to the party behind the SAML connection. The SP <span class="bcp14">MUST NOT</span> use the SAML certificate to verify ID Tokens or any other JWT, and <span class="bcp14">MUST NOT</span> accept a migration response signed with a key from the OP's <code>jwks_uri</code>. After migration, the OpenID Connect connection is verified only with keys from the OP's metadata, which rotate independently of the SAML key. The IdP does not publish the SAML key in its <code>jwks_uri</code> on account of this specification, and <span class="bcp14">MUST NOT</span> sign migration responses with its ID Token signing key unless the two are already the same key.<a href="#section-12.5-2" class="pilcrow">¶</a></p>
+<p id="section-12.6-1">This protocol makes the SAML signing key authoritative for client registration, in addition to assertions. That does not expand what a holder of the key can do, since they can already assert any identity to the SP, but it does mean the OpenID Connect connection is no stronger than the SAML one was at the moment of migration. The explicit <code>typ</code> prevents a migration response from being confused with any other JWT, and a JWT cannot be mistaken for an XML signature.<a href="#section-12.6-1" class="pilcrow">¶</a></p>
+<p id="section-12.6-2">Using a key published for one protocol to verify an object of another is normally something to avoid, and this specification does it in exactly one place. The migration response is the only object the SP verifies with the SAML certificate, and it does so once, to establish that the OpenID Provider belongs to the party behind the SAML connection. The SP <span class="bcp14">MUST NOT</span> use the SAML certificate to verify ID Tokens or any other JWT, and <span class="bcp14">MUST NOT</span> accept a migration response signed with a key from the OP's <code>jwks_uri</code>. After migration, the OpenID Connect connection is verified only with keys from the OP's metadata, which rotate independently of the SAML key. The IdP does not publish the SAML key in its <code>jwks_uri</code> on account of this specification, and <span class="bcp14">MUST NOT</span> sign migration responses with its ID Token signing key unless the two are already the same key.<a href="#section-12.6-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="key-registration">
-<section id="section-12.6">
+<section id="section-12.7">
         <h3 id="name-key-registration">
-<a href="#section-12.6" class="section-number selfRef">12.6. </a><a href="#name-key-registration" class="section-name selfRef">Key Registration</a>
+<a href="#section-12.7" class="section-number selfRef">12.7. </a><a href="#name-key-registration" class="section-name selfRef">Key Registration</a>
         </h3>
-<p id="section-12.6-1">A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone. An attacker who obtains both could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP <span class="bcp14">SHOULD</span> keep code lifetimes short and <span class="bcp14">MUST</span> enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.<a href="#section-12.6-1" class="pilcrow">¶</a></p>
-<p id="section-12.6-2">Keys registered this way are static at the IdP. An SP that needs to rotate keys without involving the IdP administrator uses <code>jwks_uri</code> or a Client ID Metadata Document instead.<a href="#section-12.6-2" class="pilcrow">¶</a></p>
+<p id="section-12.7-1">A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone, and the code is delivered only to the SP's origin. A key named in the migration request itself has no such protection: whoever sent the request chose it, so a client created from a request the SP did not send would hold a key of the sender's choosing, although it could still deliver authorization codes only to the SP's origin. Registering the key at redemption, or taking it from the SP's origin with <code>jwks_uri</code> or a Client ID Metadata Document, avoids this. An attacker who obtains both the code and the verifier could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP <span class="bcp14">SHOULD</span> keep code lifetimes short and <span class="bcp14">MUST</span> enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.<a href="#section-12.7-1" class="pilcrow">¶</a></p>
+<p id="section-12.7-2">Keys registered this way are static at the IdP. An SP that needs to rotate keys without involving the IdP administrator uses <code>jwks_uri</code> or a Client ID Metadata Document instead.<a href="#section-12.7-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="fetching-client-metadata">
-<section id="section-12.7">
+<section id="section-12.8">
         <h3 id="name-fetching-client-metadata">
-<a href="#section-12.7" class="section-number selfRef">12.7. </a><a href="#name-fetching-client-metadata" class="section-name selfRef">Fetching Client Metadata</a>
+<a href="#section-12.8" class="section-number selfRef">12.8. </a><a href="#name-fetching-client-metadata" class="section-name selfRef">Fetching Client Metadata</a>
         </h3>
-<p id="section-12.7-1">Retrieval of Client ID Metadata Documents and <code>jwks_uri</code> documents is subject to the server-side request forgery considerations of <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>. The origin binding of <a href="#processing" class="auto internal xref">Section 5</a> limits such requests to the host the IdP already redirects users to.<a href="#section-12.7-1" class="pilcrow">¶</a></p>
+<p id="section-12.8-1">Retrieval of Client ID Metadata Documents and <code>jwks_uri</code> documents is subject to the server-side request forgery considerations of <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>. The origin binding of <a href="#request-validation" class="auto internal xref">Section 4.3</a> limits such requests to the host the IdP already redirects users to.<a href="#section-12.8-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="name-identifier-disclosure">
-<section id="section-12.8">
+<section id="section-12.9">
         <h3 id="name-name-identifier-disclosure">
-<a href="#section-12.8" class="section-number selfRef">12.8. </a><a href="#name-name-identifier-disclosure" class="section-name selfRef">Name Identifier Disclosure</a>
+<a href="#section-12.9" class="section-number selfRef">12.9. </a><a href="#name-name-identifier-disclosure" class="section-name selfRef">Name Identifier Disclosure</a>
         </h3>
-<p id="section-12.8-1"><code>sub_id</code> discloses to the Migrated Client a name identifier that the same party already receives over SAML, so migration reveals nothing new. The restriction in <a href="#continuity" class="auto internal xref">Section 8</a> on which clients receive it keeps pairwise identifiers pairwise. Once all accounts are linked, the SP no longer needs the claim and the IdP <span class="bcp14">MAY</span> let the administrator stop sending it.<a href="#section-12.8-1" class="pilcrow">¶</a></p>
-<p id="section-12.8-2">Linking by <code>nameid</code> inherits the properties of the identifier: if the SAML connection used a reassignable identifier such as an email address, so does the link. SPs <span class="bcp14">SHOULD</span> perform the link once per account and rely on <code>iss</code> and <code>sub</code> afterwards.<a href="#section-12.8-2" class="pilcrow">¶</a></p>
+<p id="section-12.9-1"><code>sub_id</code> discloses to the Migrated Client a name identifier that the same party already receives over SAML, so migration reveals nothing new. The restriction in <a href="#continuity" class="auto internal xref">Section 8</a> on which clients receive it keeps pairwise identifiers pairwise. Once all accounts are linked, the SP no longer needs the claim and the IdP <span class="bcp14">MAY</span> let the administrator stop sending it.<a href="#section-12.9-1" class="pilcrow">¶</a></p>
+<p id="section-12.9-2">Linking by <code>nameid</code> inherits the properties of the identifier: if the SAML connection used a reassignable identifier such as an email address, so does the link. SPs <span class="bcp14">SHOULD</span> perform the link once per account and rely on <code>iss</code> and <code>sub</code> afterwards.<a href="#section-12.9-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="downgrade">
-<section id="section-12.9">
+<section id="section-12.10">
         <h3 id="name-downgrade">
-<a href="#section-12.9" class="section-number selfRef">12.9. </a><a href="#name-downgrade" class="section-name selfRef">Downgrade</a>
+<a href="#section-12.10" class="section-number selfRef">12.10. </a><a href="#name-downgrade" class="section-name selfRef">Downgrade</a>
         </h3>
-<p id="section-12.9-1">While both connections exist, the SP accepts whichever is active. An SP <span class="bcp14">MUST NOT</span> accept SAML assertions for a connection whose active protocol is OpenID Connect, so that completing a migration actually retires the SAML attack surface at the SP.<a href="#section-12.9-1" class="pilcrow">¶</a></p>
+<p id="section-12.10-1">While both connections exist, the SP accepts whichever is active. An SP <span class="bcp14">MUST NOT</span> accept SAML assertions for a connection whose active protocol is OpenID Connect, so that completing a migration actually retires the SAML attack surface at the SP.<a href="#section-12.10-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2078,10 +2163,10 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
 <p id="section-13.1-1">This section registers the following in the "OAuth Authorization Server Metadata" registry <span>[<a href="#IANA.oauth-parameters" class="cite xref">IANA.oauth-parameters</a>]</span>:<a href="#section-13.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-13.1-2.1">
-            <p id="section-13.1-2.1.1">Metadata Name: <code>saml_migration_endpoint</code><a href="#section-13.1-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.1.1">Metadata Name: <code>saml_migration_request_endpoint</code><a href="#section-13.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.2">
-            <p id="section-13.1-2.2.1">Metadata Description: URL of the SAML connection migration endpoint<a href="#section-13.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.2.1">Metadata Description: URL to which a SAML connection migration request is sent<a href="#section-13.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.3">
             <p id="section-13.1-2.3.1">Change Controller: IETF<a href="#section-13.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2090,10 +2175,10 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
             <p id="section-13.1-2.4.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.5">
-            <p id="section-13.1-2.5.1">Metadata Name: <code>saml_migration_token_endpoint</code><a href="#section-13.1-2.5.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.5.1">Metadata Name: <code>saml_migration_endpoint</code><a href="#section-13.1-2.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.6">
-            <p id="section-13.1-2.6.1">Metadata Description: URL at which a SAML connection migration code is redeemed<a href="#section-13.1-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.6.1">Metadata Description: URL of the SAML connection migration endpoint, to which the user agent is sent<a href="#section-13.1-2.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.7">
             <p id="section-13.1-2.7.1">Change Controller: IETF<a href="#section-13.1-2.7.1" class="pilcrow">¶</a></p>
@@ -2102,10 +2187,10 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
             <p id="section-13.1-2.8.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.8.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.9">
-            <p id="section-13.1-2.9.1">Metadata Name: <code>saml_idp_entity_id</code><a href="#section-13.1-2.9.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.9.1">Metadata Name: <code>saml_migration_token_endpoint</code><a href="#section-13.1-2.9.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.10">
-            <p id="section-13.1-2.10.1">Metadata Description: SAML entity ID of the identity provider operated by the issuer, when it uses a single one<a href="#section-13.1-2.10.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.10.1">Metadata Description: URL at which a SAML connection migration code is redeemed<a href="#section-13.1-2.10.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.11">
             <p id="section-13.1-2.11.1">Change Controller: IETF<a href="#section-13.1-2.11.1" class="pilcrow">¶</a></p>
@@ -2114,16 +2199,28 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
             <p id="section-13.1-2.12.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.12.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.13">
-            <p id="section-13.1-2.13.1">Metadata Name: <code>saml_migration_client_id_metadata_document_supported</code><a href="#section-13.1-2.13.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.13.1">Metadata Name: <code>saml_idp_entity_id</code><a href="#section-13.1-2.13.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.14">
-            <p id="section-13.1-2.14.1">Metadata Description: Whether Client ID Metadata Documents are accepted in migration requests<a href="#section-13.1-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.14.1">Metadata Description: SAML entity ID of the identity provider operated by the issuer, when it uses a single one<a href="#section-13.1-2.14.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.15">
             <p id="section-13.1-2.15.1">Change Controller: IETF<a href="#section-13.1-2.15.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-13.1-2.16">
             <p id="section-13.1-2.16.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.16.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.17">
+            <p id="section-13.1-2.17.1">Metadata Name: <code>saml_migration_client_id_metadata_document_supported</code><a href="#section-13.1-2.17.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.18">
+            <p id="section-13.1-2.18.1">Metadata Description: Whether Client ID Metadata Documents are accepted in migration requests<a href="#section-13.1-2.18.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.19">
+            <p id="section-13.1-2.19.1">Change Controller: IETF<a href="#section-13.1-2.19.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.20">
+            <p id="section-13.1-2.20.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.20.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2294,6 +2391,10 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
         <dd>
 <span class="refAuthor">Sheffer, Y.</span>, <span class="refAuthor">Hardt, D.</span>, and <span class="refAuthor">M. Jones</span>, <span class="refTitle">"JSON Web Token Best Current Practices"</span>, <span class="seriesInfo">BCP 225</span>, <span class="seriesInfo">RFC 8725</span>, <span class="seriesInfo">DOI 10.17487/RFC8725</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8725">https://www.rfc-editor.org/rfc/rfc8725</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC9126">[RFC9126]</dt>
+        <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Tonge, D.</span>, and <span class="refAuthor">F. Skokan</span>, <span class="refTitle">"OAuth 2.0 Pushed Authorization Requests"</span>, <span class="seriesInfo">RFC 9126</span>, <span class="seriesInfo">DOI 10.17487/RFC9126</span>, <time datetime="2021-09" class="refDate">September 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9126">https://www.rfc-editor.org/rfc/rfc9126</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC9207">[RFC9207]</dt>
         <dd>
 <span class="refAuthor">Meyer zu Selhausen, K.</span> and <span class="refAuthor">D. Fett</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Issuer Identification"</span>, <span class="seriesInfo">RFC 9207</span>, <span class="seriesInfo">DOI 10.17487/RFC9207</span>, <time datetime="2022-03" class="refDate">March 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9207">https://www.rfc-editor.org/rfc/rfc9207</a>&gt;</span>. </dd>
@@ -2345,28 +2446,31 @@ code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
           <p id="appendix-A-1.2.1">Whether the code redemption request should carry proof of possession of the registered key, for example a client assertion signed with it.<a href="#appendix-A-1.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.3">
-          <p id="appendix-A-1.3.1">Whether clients described by reference, which have nothing to send or receive on the back channel, could receive the signed response directly in the redirect.<a href="#appendix-A-1.3.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.3.1">Whether clients described by reference, which have nothing to register or receive when redeeming the code, could receive the signed response directly in the redirect.<a href="#appendix-A-1.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.4">
-          <p id="appendix-A-1.4.1">Whether signed migration requests should be defined here for SPs that have a SAML signing key.<a href="#appendix-A-1.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.4.1">Whether the migration request should be form-encoded, as a pushed authorization request is, rather than JSON.<a href="#appendix-A-1.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.5">
-          <p id="appendix-A-1.5.1">Whether <code>sub_id</code> should be released only on request, for example through a scope, rather than always sent to Migrated Clients, and how an IdP associates a Resource Authorization Server audience with a Migrated Client so that it can be included in ID-JAGs.<a href="#appendix-A-1.5.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.5.1">Whether signed migration requests should be defined here for SPs that have a SAML signing key.<a href="#appendix-A-1.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.6">
-          <p id="appendix-A-1.6.1">Which document registers the <code>saml-nameid</code> Subject Identifier Format, and whether its definition will permit reassignable formats such as email addresses, which <a href="#continuity" class="auto internal xref">Section 8</a> depends on for the most common SAML connections.<a href="#appendix-A-1.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.6.1">Whether <code>sub_id</code> should be released only on request, for example through a scope, rather than always sent to Migrated Clients, and how an IdP associates a Resource Authorization Server audience with a Migrated Client so that it can be included in ID-JAGs.<a href="#appendix-A-1.6.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.7">
-          <p id="appendix-A-1.7.1">Whether the origin rule should be tightened for path-based multi-tenant service providers.<a href="#appendix-A-1.7.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.7.1">Which document registers the <code>saml-nameid</code> Subject Identifier Format, and whether its definition will permit reassignable formats such as email addresses, which <a href="#continuity" class="auto internal xref">Section 8</a> depends on for the most common SAML connections.<a href="#appendix-A-1.7.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.8">
-          <p id="appendix-A-1.8.1">SCIM: a provisioning connection configured alongside SAML is unaffected, but its <code>externalId</code> relationship to <code>sub</code> could be stated.<a href="#appendix-A-1.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.8.1">Whether the origin rule should be tightened for path-based multi-tenant service providers.<a href="#appendix-A-1.8.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.9">
-          <p id="appendix-A-1.9.1">Whether support for deferred approval should be advertised in OP metadata, and whether the SP should be able to collect a deferred result without the administrator returning through the browser.<a href="#appendix-A-1.9.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.9.1">SCIM: a provisioning connection configured alongside SAML is unaffected, but its <code>externalId</code> relationship to <code>sub</code> could be stated.<a href="#appendix-A-1.9.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-1.10">
-          <p id="appendix-A-1.10.1">Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as <span>[<a href="#FEDSETUP-CONFIG" class="cite xref">FEDSETUP-CONFIG</a>]</span>.<a href="#appendix-A-1.10.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-1.10.1">Whether support for deferred approval should be advertised in OP metadata, and whether the SP should be able to collect a deferred result without the administrator returning through the browser.<a href="#appendix-A-1.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.11">
+          <p id="appendix-A-1.11.1">Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as <span>[<a href="#FEDSETUP-CONFIG" class="cite xref">FEDSETUP-CONFIG</a>]</span>.<a href="#appendix-A-1.11.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
