@@ -3,7 +3,7 @@ title: "SAML Connection Migration to OpenID Connect"
 abbrev: "SAML Connection Migration"
 category: info
 
-docname: draft-parecki-openid-saml-connection-migration-latest
+docname: draft-openid-ipsie-saml-connection-migration-latest
 submissiontype: "independent"
 number:
 date:
@@ -24,7 +24,7 @@ venue:
   mail: openid-specs-ipsie@lists.openid.net
   arch: https://openid.net/wg/ipsie/
   github: "aaronpk/draft-parecki-oauth-saml-connection-migration"
-  latest: "https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-parecki-openid-saml-connection-migration.html"
+  latest: "https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-openid-ipsie-saml-connection-migration.html"
 
 author:
  -

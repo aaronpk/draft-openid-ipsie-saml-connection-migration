@@ -4,10 +4,10 @@
 
 This is the working area for the individual Internet-Draft, "SAML Connection Migration to OpenID Connect".
 
-* [Editor's Copy](https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/#go.draft-parecki-openid-saml-connection-migration.html)
-* [Datatracker Page](https://datatracker.ietf.org/doc/draft-parecki-openid-saml-connection-migration)
-* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-parecki-openid-saml-connection-migration)
-* [Compare Editor's Copy to Individual Draft](https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/#go.draft-parecki-openid-saml-connection-migration.diff)
+* [Editor's Copy](https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/#go.draft-openid-ipsie-saml-connection-migration.html)
+* [Datatracker Page](https://datatracker.ietf.org/doc/draft-openid-ipsie-saml-connection-migration)
+* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-openid-ipsie-saml-connection-migration)
+* [Compare Editor's Copy to Individual Draft](https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/#go.draft-openid-ipsie-saml-connection-migration.diff)
 
 
 ## Contributing
