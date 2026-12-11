@@ -695,11 +695,11 @@ Attribute mappings and group claims are out of scope; an SP that depends on SAML
 
 # Sign-In Started by the Identity Provider {#third-party-login}
 
-Users of a SAML connection often start from the IdP: they choose the application in the IdP's launcher, and the IdP sends an assertion to the SP without having been asked for one. OpenID Connect has no unsolicited response. Its equivalent is Third Party Initiated Login ({{Section 4 of OpenID.Core}}), in which the IdP sends the user to an endpoint at the SP, and the SP then makes an ordinary authentication request to the IdP.
+Users of a SAML connection often start from the IdP: they choose the application in the IdP's launcher, and the IdP sends an assertion to the SP without having been asked for one. OpenID Connect has no unsolicited response. Its equivalent is Third Party Initiated Login (Section 4 of {{OpenID.Core}}), in which the IdP sends the user to an endpoint at the SP, and the SP then makes an ordinary authentication request to the IdP.
 
 Without it, an IdP whose users start there could not sign them in to a Migrated Client at all. It is also the only way for the IdP to choose the protocol for an individual user, which a staged cutover depends on ({{staged}}). For these reasons:
 
-* The SP MUST support Third Party Initiated Login as defined in {{Section 4 of OpenID.Core}}, and MUST include its login initiation endpoint as `initiate_login_uri` {{OpenID.Registration}} in the metadata of the client it describes ({{by-reference}}, {{by-value}}).
+* The SP MUST support Third Party Initiated Login as defined in Section 4 of {{OpenID.Core}}, and MUST include its login initiation endpoint as `initiate_login_uri` {{OpenID.Registration}} in the metadata of the client it describes ({{by-reference}}, {{by-value}}).
 * The IdP checks that `initiate_login_uri` has the origin of the Assertion Consumer Service URL ({{request-validation}}) and returns it in the migration response ({{response}}).
 * The IdP MAY start a sign-in to a Migrated Client by redirecting the user to `initiate_login_uri` with `iss` set to its issuer identifier. It MAY include `login_hint` and `target_link_uri`.
 
