@@ -72,6 +72,15 @@ normative:
       - ins: M. Jones
       - ins: E. Jay
 
+  OpenID.Registration:
+    title: OpenID Connect Dynamic Client Registration 1.0 incorporating errata set 2
+    target: https://openid.net/specs/openid-connect-registration-1_0.html
+    date: December 15, 2023
+    author:
+      - ins: N. Sakimura
+      - ins: J. Bradley
+      - ins: M. Jones
+
   OASIS.saml-core-2.0-os:
     title: Assertions and Protocol for the OASIS Security Assertion Markup Language (SAML) V2.0
     target: https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf
@@ -293,6 +302,7 @@ Content-Type: application/json
   "client_metadata": {
     "client_name": "Acme on app.example",
     "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+    "initiate_login_uri": "https://app.example/t/acme/oidc/initiate",
     "token_endpoint_auth_method": "private_key_jwt"
   }
 }
@@ -305,6 +315,9 @@ When `client_id` is present, the IdP retrieves the Client ID Metadata Document a
 `saml_sp_entity_id`:
 : The SAML entity ID of the service provider this client replaces.
 
+`initiate_login_uri`:
+: The client's login initiation endpoint, as defined in {{OpenID.Registration}} ({{third-party-login}}).
+
 The IdP MUST reject the request unless the document's `saml_sp_entity_id` is identical to the `saml_sp_entity_id` of the request. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.
 
 ~~~ json
@@ -312,6 +325,7 @@ The IdP MUST reject the request unless the document's `saml_sp_entity_id` is ide
   "client_id": "https://app.example/t/acme/client-metadata",
   "client_name": "Acme on app.example",
   "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+  "initiate_login_uri": "https://app.example/t/acme/oidc/initiate",
   "grant_types": ["authorization_code"],
   "response_types": ["code"],
   "token_endpoint_auth_method": "private_key_jwt",
@@ -358,7 +372,7 @@ A public client described by reference has no key, and its requests are not auth
 
 ## Client Described by Value {#by-value}
 
-When `client_metadata` is present, it MUST contain `redirect_uris` and MAY contain `client_name`, `token_endpoint_auth_method` and other {{RFC7591}} metadata the IdP supports. The IdP assigns a `client_id`.
+When `client_metadata` is present, it MUST contain `redirect_uris` and `initiate_login_uri` ({{third-party-login}}), and MAY contain `client_name`, `token_endpoint_auth_method` and other {{RFC7591}} metadata the IdP supports. The IdP assigns a `client_id`.
 
 The RECOMMENDED `token_endpoint_auth_method` is `private_key_jwt`. A client requesting it supplies its public key in one of two ways:
 
@@ -377,6 +391,7 @@ On receiving a migration request the IdP MUST:
 2. Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider ({{origin-binding}}):
    * `redirect_uri`;
    * every entry in the client's `redirect_uris`;
+   * the client's `initiate_login_uri`, which MUST be present;
    * the `client_id` URL, if the client is described by reference;
    * the client's `jwks_uri`, if it has one.
 3. For a client described by reference, perform the checks in {{by-reference}}. For a client described by value, verify that `client_metadata` does not contain `jwks` ({{by-value}}).
@@ -587,6 +602,9 @@ The claims are:
 `redirect_uris`:
 : REQUIRED. The redirect URIs registered for the client.
 
+`initiate_login_uri`:
+: REQUIRED. The login initiation endpoint registered for the client ({{third-party-login}}).
+
 `jwks`:
 : The JWK Set registered for the client. REQUIRED when the key was sent in the code redemption request.
 
@@ -611,6 +629,7 @@ The claims are:
   "client_id": "client_9de4b7aca192eec2",
   "token_endpoint_auth_method": "private_key_jwt",
   "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+  "initiate_login_uri": "https://app.example/t/acme/oidc/initiate",
   "jwks": {
     "keys": [{
       "kty": "EC", "crv": "P-256", "kid": "19yPJqwSMvk",
@@ -631,6 +650,7 @@ The SP MUST:
 4. Verify `exp`.
 5. For a client described by reference, verify that `client_id` is the URL it sent and that no `client_secret` is present. For a response collected by polling ({{polling}}), verify that `client_id` is the one in the deferred response.
 6. If it sent `jwks`, verify that `token_endpoint_auth_method` is `private_key_jwt`, that the `jwks` claim contains the key it sent, and that no `client_secret` is present.
+7. Verify that `initiate_login_uri` is the login initiation endpoint it asked for.
 
 Step 2 is what makes the migration safe: the party that configures the OpenID Connect connection is proven to hold the key the SP already accepts SAML assertions from. An SP that trusts SAML certificates only until their expiry or subject to other policy applies the same policy here.
 
@@ -673,6 +693,27 @@ The SP MUST ignore a `sub_id` whose `issuer` is anything else, and MUST NOT use 
 
 Attribute mappings and group claims are out of scope; an SP that depends on SAML attributes needs the IdP to release equivalent claims.
 
+# Sign-In Started by the Identity Provider {#third-party-login}
+
+Users of a SAML connection often start from the IdP: they choose the application in the IdP's launcher, and the IdP sends an assertion to the SP without having been asked for one. OpenID Connect has no unsolicited response. Its equivalent is Third Party Initiated Login ({{Section 4 of OpenID.Core}}), in which the IdP sends the user to an endpoint at the SP, and the SP then makes an ordinary authentication request to the IdP.
+
+Without it, an IdP whose users start there could not sign them in to a Migrated Client at all. It is also the only way for the IdP to choose the protocol for an individual user, which a staged cutover depends on ({{staged}}). For these reasons:
+
+* The SP MUST support Third Party Initiated Login as defined in {{Section 4 of OpenID.Core}}, and MUST include its login initiation endpoint as `initiate_login_uri` {{OpenID.Registration}} in the metadata of the client it describes ({{by-reference}}, {{by-value}}).
+* The IdP checks that `initiate_login_uri` has the origin of the Assertion Consumer Service URL ({{request-validation}}) and returns it in the migration response ({{response}}).
+* The IdP MAY start a sign-in to a Migrated Client by redirecting the user to `initiate_login_uri` with `iss` set to its issuer identifier. It MAY include `login_hint` and `target_link_uri`.
+
+~~~
+GET /t/acme/oidc/initiate?iss=https%3A%2F%2Fidp.example%2F HTTP/1.1
+Host: app.example
+~~~
+
+On receiving a request at its login initiation endpoint, the SP MUST verify that `iss` is the issuer of an OpenID Connect connection it holds for that endpoint, and that its administrator has enabled sign-in over that connection, for all users or as part of a staged cutover ({{cutover}}). If so, it makes an authentication request to that issuer, passing on `login_hint` if one was received. Otherwise it MUST NOT make an authentication request. A connection that is only pending is not enabled.
+
+The SP MUST NOT redirect to a `target_link_uri` that is not on its own origin.
+
+A request to the login initiation endpoint is not evidence of anything ({{sec-third-party-login}}). The user is signed in only by the ID Token that results, which the SP validates as it does any other.
+
 # Cutover and Rollback {#cutover}
 
 This specification deliberately separates creating the OpenID Connect connection from using it. The SP SHOULD:
@@ -686,18 +727,19 @@ Because the IdP keeps the SAML service provider enabled, rollback is purely a de
 
 ## Staged Cutover {#staged}
 
-Switching every user at the same moment is the simplest cutover, but it is not the only one. An SP MAY move some users to OpenID Connect while the rest continue to sign in with SAML, and move the remainder later. Nothing in this specification requires an SP or an IdP to support this, and nothing in the protocol needs to change for it: the two connections exist side by side, the IdP does not disable the SAML service provider, and accounts are linked one at a time, on each user's first OpenID Connect sign-in ({{continuity}}).
+Switching every user at the same moment is the simplest cutover, but it is not the only one. Some users MAY be moved to OpenID Connect while the rest continue to sign in with SAML, and the remainder moved later. Nothing in this specification requires an SP or an IdP to support this, and nothing in the protocol needs to change for it: the two connections exist side by side, the IdP does not disable the SAML service provider, and accounts are linked one at a time, on each user's first OpenID Connect sign-in ({{continuity}}).
 
-Which users are moved first is a local decision that is not signalled in this protocol. It can be made in either place:
+An SP generally cannot choose the protocol for each user, because it does not know who is signing in until the IdP has told it. The IdP can. When a user starts from the IdP, the IdP uses Third Party Initiated Login ({{third-party-login}}) for the users it has moved to OpenID Connect and SAML for everyone else. Which users those are is the IdP's decision, and it is not signalled in this protocol.
 
-* at the SP, which chooses the protocol when it starts a sign-in, for example for the members of a group or for a list of users. This requires the SP to know who is signing in before it redirects them to the IdP;
-* at the IdP, which can limit which users are allowed to sign in through the Migrated Client, and which chooses the protocol when it is the IdP that starts a sign-in to the application.
+The SP's part of a staged cutover is therefore a single explicit action by its administrator: to accept OpenID Connect sign-ins that the IdP starts, while sign-ins started at the SP continue to use SAML.
 
-While a cutover is staged, the same user can arrive over either protocol, for example after being moved to OpenID Connect and back, or because the two parties select users differently. An SP that offers a staged cutover therefore needs both protocols to resolve to the same account. Retaining the name identifier on a linked account, as {{continuity}} recommends, is what provides this: an assertion for a user who has already signed in over OpenID Connect still finds their account.
+A sign-in started at the SP during a staged cutover uses SAML, unless the SP happens to know who the user is before redirecting, for example because it asks for an email address first. The IdP SHOULD therefore keep SAML sign-in working for the users it has moved until the cutover is complete. Otherwise those users can reach the application only by starting from the IdP.
 
-A staged cutover ends when the administrator switches the remaining users, by the same explicit action as any other cutover. The SP SHOULD make it visible to the administrator that a cutover is in progress and which users it covers, so that a connection is not left accepting both protocols indefinitely ({{downgrade}}).
+While a cutover is staged, the same user can arrive over either protocol, for example by starting from the IdP one day and from the SP the next, or after being moved to OpenID Connect and back. An SP that offers a staged cutover therefore needs both protocols to resolve to the same account. Retaining the name identifier on a linked account, as {{continuity}} recommends, is what provides this: an assertion for a user who has already signed in over OpenID Connect still finds their account.
 
-# Starting at the Identity Provider {#idp-initiated}
+A staged cutover ends when the administrator switches the remaining users, by the same explicit action as any other cutover. The SP SHOULD make it visible to the administrator that a staged cutover is in progress, so that a connection is not left accepting both protocols indefinitely ({{downgrade}}).
+
+# Starting the Migration at the Identity Provider {#idp-initiated}
 
 An IdP may offer its own administrators a "migrate" action on a service provider. Since the IdP cannot know the SP's endpoints, an SP that supports this publishes, in its SAML metadata `<md:Extensions>`, an element
 
@@ -783,7 +825,13 @@ Linking by `nameid` inherits the properties of the identifier: if the SAML conne
 
 While both connections exist, the SP accepts whichever is active. An SP MUST NOT accept SAML assertions for a connection whose active protocol is OpenID Connect, so that completing a migration actually retires the SAML attack surface at the SP.
 
-During a staged cutover ({{staged}}) neither protocol is yet the only active one, and the SP accepts both for the connection. The SAML attack surface therefore remains for as long as the stage lasts. An SP that selects the protocol for each user itself SHOULD NOT accept a SAML assertion for a user it has moved to OpenID Connect. An SP that does not know which users have been moved, because the IdP makes the selection, accepts either protocol until the cutover is completed, at which point the rule above applies.
+During a staged cutover ({{staged}}) neither protocol is yet the only active one, and the SP accepts both for the connection. The SAML attack surface therefore remains for as long as the stage lasts. The IdP selects which users sign in with OpenID Connect, so the SP does not know which users have been moved and accepts either protocol until the cutover is completed, at which point the rule above applies. An SP that does know, because it selects the protocol for some users itself, SHOULD NOT accept a SAML assertion for a user it has moved to OpenID Connect.
+
+## Third Party Initiated Login {#sec-third-party-login}
+
+Anyone can send a user's browser to the SP's login initiation endpoint ({{third-party-login}}), so a request there carries no authority. Its only effect is to make the SP start a sign-in, and the SP starts one only at an issuer it already holds a connection to for that endpoint, whose administrator has enabled it. An `iss` naming any other issuer is refused, which prevents the endpoint from being used to send users to an attacker's OpenID Provider. The outcome is an ordinary authentication response, validated in the ordinary way.
+
+As with any sign-in the user did not start at the SP, an attacker can cause a victim's browser to begin one. This is the same exposure as an unsolicited SAML response, which the connection being replaced typically already accepted. The restriction on `target_link_uri` prevents the endpoint from being used as an open redirector.
 
 # IANA Considerations
 
@@ -868,7 +916,7 @@ This section registers `application/saml-migration-response+jwt` in the "Media T
 * SCIM: a provisioning connection configured alongside SAML is unaffected, but its `externalId` relationship to `sub` could be stated.
 * Whether deferred approval should depend normatively on {{I-D.ietf-oauth-deferred-token-response}} once it is stable, and whether the IdP should notify the SP of a decision at a callback endpoint, as that specification allows, in addition to polling.
 * Whether a deferred request should be offered to an administrator for approval before its code has been redeemed when the client's keys come from the SP's origin.
-* Whether a staged cutover ({{staged}}) needs anything in the protocol, for example a way for the IdP to tell the SP which users are in scope, or whether it remains a local decision as written.
+* Whether the IdP should be required to send `login_hint` when it starts a sign-in ({{third-party-login}}), so that the SP can tell when the user who arrives is not the one already signed in.
 * Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as {{FEDSETUP-CONFIG}}.
 
 # Acknowledgments
