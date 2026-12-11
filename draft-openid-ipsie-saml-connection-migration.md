@@ -177,7 +177,7 @@ Migrated Client:
 5. The IdP creates the Migrated Client and redirects back with a code.
 6. The SP redeems the code ({{token-request}}).
 7. The IdP returns the client configuration as a JWT signed with its SAML signing key ({{response}}).
-8. The SP tests and activates the new connection ({{cutover}}). On each user's first OpenID Connect sign-in, the SP links the account using `sub_id` ({{continuity}}).
+8. The SP tests and activates the new connection, for all users at once or in stages ({{cutover}}). On each user's first OpenID Connect sign-in, the SP links the account using `sub_id` ({{continuity}}).
 
 # Discovery {#discovery}
 
@@ -679,10 +679,23 @@ This specification deliberately separates creating the OpenID Connect connection
 
 * store the result of a migration as a pending connection alongside the working SAML connection;
 * let the administrator complete a sign-in over the pending connection that reports which existing account it would resolve to, without changing any account;
-* switch sign-in to OpenID Connect only on an explicit action by the administrator;
+* switch sign-in to OpenID Connect only on an explicit action by the administrator, whether for all users at once or for some of them first ({{staged}});
 * retain the SAML connection so it can be restored without contacting the IdP.
 
 Because the IdP keeps the SAML service provider enabled, rollback is purely a decision at the SP. The IdP administrator removes the service provider once the SP no longer needs it.
+
+## Staged Cutover {#staged}
+
+Switching every user at the same moment is the simplest cutover, but it is not the only one. An SP MAY move some users to OpenID Connect while the rest continue to sign in with SAML, and move the remainder later. Nothing in this specification requires an SP or an IdP to support this, and nothing in the protocol needs to change for it: the two connections exist side by side, the IdP does not disable the SAML service provider, and accounts are linked one at a time, on each user's first OpenID Connect sign-in ({{continuity}}).
+
+Which users are moved first is a local decision that is not signalled in this protocol. It can be made in either place:
+
+* at the SP, which chooses the protocol when it starts a sign-in, for example for the members of a group or for a list of users. This requires the SP to know who is signing in before it redirects them to the IdP;
+* at the IdP, which can limit which users are allowed to sign in through the Migrated Client, and which chooses the protocol when it is the IdP that starts a sign-in to the application.
+
+While a cutover is staged, the same user can arrive over either protocol, for example after being moved to OpenID Connect and back, or because the two parties select users differently. An SP that offers a staged cutover therefore needs both protocols to resolve to the same account. Retaining the name identifier on a linked account, as {{continuity}} recommends, is what provides this: an assertion for a user who has already signed in over OpenID Connect still finds their account.
+
+A staged cutover ends when the administrator switches the remaining users, by the same explicit action as any other cutover. The SP SHOULD make it visible to the administrator that a cutover is in progress and which users it covers, so that a connection is not left accepting both protocols indefinitely ({{downgrade}}).
 
 # Starting at the Identity Provider {#idp-initiated}
 
@@ -766,9 +779,11 @@ Retrieval of Client ID Metadata Documents and `jwks_uri` documents is subject to
 
 Linking by `nameid` inherits the properties of the identifier: if the SAML connection used a reassignable identifier such as an email address, so does the link. SPs SHOULD perform the link once per account and rely on `iss` and `sub` afterwards.
 
-## Downgrade
+## Downgrade {#downgrade}
 
 While both connections exist, the SP accepts whichever is active. An SP MUST NOT accept SAML assertions for a connection whose active protocol is OpenID Connect, so that completing a migration actually retires the SAML attack surface at the SP.
+
+During a staged cutover ({{staged}}) neither protocol is yet the only active one, and the SP accepts both for the connection. The SAML attack surface therefore remains for as long as the stage lasts. An SP that selects the protocol for each user itself SHOULD NOT accept a SAML assertion for a user it has moved to OpenID Connect. An SP that does not know which users have been moved, because the IdP makes the selection, accepts either protocol until the cutover is completed, at which point the rule above applies.
 
 # IANA Considerations
 
@@ -853,6 +868,7 @@ This section registers `application/saml-migration-response+jwt` in the "Media T
 * SCIM: a provisioning connection configured alongside SAML is unaffected, but its `externalId` relationship to `sub` could be stated.
 * Whether deferred approval should depend normatively on {{I-D.ietf-oauth-deferred-token-response}} once it is stable, and whether the IdP should notify the SP of a decision at a callback endpoint, as that specification allows, in addition to polling.
 * Whether a deferred request should be offered to an administrator for approval before its code has been redeemed when the client's keys come from the SP's origin.
+* Whether a staged cutover ({{staged}}) needs anything in the protocol, for example a way for the IdP to tell the SP which users are in scope, or whether it remains a local decision as written.
 * Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as {{FEDSETUP-CONFIG}}.
 
 # Acknowledgments
