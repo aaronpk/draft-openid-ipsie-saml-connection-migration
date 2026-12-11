@@ -1,5 +1,6 @@
-# The draft was renamed twice. These pages redirect its old URLs to the new one.
-GHPAGES_EXTRA := draft-parecki-oauth-saml-connection-migration.html draft-parecki-openid-saml-connection-migration.html
+# Extra pages published next to the draft: the illustrated walkthrough, and redirects
+# from the draft's two earlier file names.
+GHPAGES_EXTRA := draft-parecki-oauth-saml-connection-migration.html draft-parecki-openid-saml-connection-migration.html walkthrough.html
 
 LIBDIR := lib
 -include $(LIBDIR)/main.mk

@@ -23,3 +23,4 @@ package-lock.json
 report.xml
 !requirements.txt
 !/draft-parecki-*-saml-connection-migration.html
+!/walkthrough.html

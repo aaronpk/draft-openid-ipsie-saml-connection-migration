@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAML Connection Migration to OpenID Connect: an illustrated walkthrough</title>
+<style>
+  /* ---------- the page around the mock screens ---------- */
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f4f2ee; color: #23211e;
+    font: 17px/1.55 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  }
+  .page { max-width: 960px; margin: 0 auto; padding: 48px 24px 96px; }
+  .page > header h1 { font-size: 34px; line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  .page > header p { max-width: 68ch; margin: 0 0 12px; }
+  .disclaimer { font-size: 15px; color: #6a655d; }
+  a { color: #1d4f8f; }
+  code { font: 0.86em ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+  .cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 28px 0 8px; padding: 0; list-style: none; }
+  .cast li { background: #fff; border: 1px solid #ddd8cf; border-radius: 8px; padding: 14px 16px; font-size: 15px; }
+  .cast strong { display: block; font-size: 16px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+  .swatch.sp { background: #0f7a5c; } .swatch.idp { background: #3b3fa8; }
+
+  .toolbar { margin: 24px 0 0; font: 14px system-ui, sans-serif; }
+  .toolbar button { font: inherit; padding: 6px 12px; border: 1px solid #b9b2a6; border-radius: 6px; background: #fff; cursor: pointer; }
+  .toolbar button:focus-visible, .screen button:focus-visible, .screen a:focus-visible { outline: 2px solid #1d4f8f; outline-offset: 2px; }
+
+  h2.path { font-size: 26px; margin: 72px 0 6px; padding-top: 24px; border-top: 2px solid #23211e; text-wrap: balance; }
+  h2.path + p { max-width: 68ch; margin: 0 0 8px; }
+
+  .step { margin: 44px 0 0; }
+  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
+  .step-num { font: 600 13px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #6a655d; }
+  .who { font: 600 13px system-ui, sans-serif; padding: 2px 10px; border-radius: 999px; color: #fff; }
+  .who.sp { background: #0f7a5c; } .who.idp { background: #3b3fa8; }
+  .step h3 { font-size: 21px; margin: 0 0 4px; text-wrap: balance; }
+  .step > p { max-width: 68ch; margin: 0 0 16px; }
+
+  .behind { margin: 28px 0 0; background: #ebe7df; border-left: 4px solid #8a8377; border-radius: 0 8px 8px 0; padding: 12px 18px; font-size: 15.5px; }
+  .behind summary { font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .behind ol { margin: 10px 0 4px; padding-left: 22px; max-width: 70ch; }
+  .behind li { margin-bottom: 6px; }
+  .rejoin { margin: 32px 0 0; font-style: italic; max-width: 68ch; }
+
+  /* ---------- browser window ---------- */
+  .browser { width: 880px; max-width: 100%; border: 1px solid #bdb7ac; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(40, 34, 20, .12); }
+  .chrome { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #e4e0d8; border-bottom: 1px solid #c9c3b8; }
+  .dots { display: flex; gap: 6px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: #b5aea2; }
+  .address { flex: 1; min-width: 0; background: #fff; border-radius: 6px; padding: 5px 12px; font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #44403a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .address b { color: #111; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  .screen { min-width: 720px; font-size: 14px; line-height: 1.45; }
+  .screen h4 { margin: 0; } .screen p { margin: 0; text-wrap: pretty; }
+  .screen button, .screen .btn { font: inherit; cursor: default; }
+  .screen dl { margin: 0; display: grid; grid-template-columns: 170px 1fr; gap: 7px 14px; }
+  .screen dt { color: var(--muted); } .screen dd { margin: 0; overflow-wrap: anywhere; }
+  .mono { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- the application: Acme Projects ---------- */
+  .screen.sp { --accent: #0f7a5c; --accent-soft: #e3f3ed; --muted: #5d6b66; --line: #dbe4e0;
+        font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; color: #17231f; background: #f6f9f8;
+        display: grid; grid-template-columns: 190px 1fr; min-height: 430px; }
+  .sp .side { background: #12332a; color: #cfe3db; padding: 18px 14px; }
+  .sp .logo { font-weight: 700; font-size: 16px; color: #fff; display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
+  .sp .logo::before { content: ""; width: 18px; height: 18px; border-radius: 6px; background: #3fd0a0; }
+  .sp .side ul { list-style: none; margin: 0; padding: 0; } .sp .side li { padding: 7px 10px; border-radius: 8px; font-size: 13.5px; }
+  .sp .side li.on { background: #1f4c40; color: #fff; }
+  .sp .side .org { margin-top: 26px; font-size: 12px; opacity: .75; padding: 0 10px; }
+  .sp .main { padding: 22px 26px 26px; }
+  .sp .crumb { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+  .sp h4.title { font-size: 21px; font-weight: 700; margin-bottom: 16px; }
+  .sp .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .sp .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .sp .card-head h4 { font-size: 15.5px; font-weight: 700; }
+  .sp .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .sp .pill.active { background: var(--accent-soft); color: #0a5a43; }
+  .sp .pill.pending { background: #fdf0d2; color: #7a5200; }
+  .sp .pill.waiting { background: #e9ecf7; color: #2f3a86; }
+  .sp .pill.kept { background: #eceeed; color: #4b5753; }
+  .sp .banner { border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+  .sp .banner.offer { background: var(--accent-soft); border: 1px solid #b9e0d2; }
+  .sp .banner.ok { background: #e3f3ed; border: 1px solid #9fd5c1; }
+  .sp .banner.wait { background: #eef0fa; border: 1px solid #c8cdea; }
+  .sp .banner strong { display: block; font-size: 15px; margin-bottom: 2px; }
+  .sp .btn { display: inline-block; border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 13.5px; background: var(--accent); color: #fff; white-space: nowrap; }
+  .sp .btn.ghost { background: #fff; color: #17231f; border: 1px solid #b7c5c0; }
+  .sp .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .sp .steps-list { margin: 10px 0 0; padding-left: 20px; } .sp .steps-list li { margin-bottom: 6px; }
+  .sp .check { color: #0a5a43; font-weight: 700; }
+  .sp .fine { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- the identity provider: Example Identity ---------- */
+  .screen.idp { --accent: #3b3fa8; --muted: #5b5e73; --line: #d5d7e3;
+         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1b1c2b; background: #f1f2f7; min-height: 430px; }
+  .idp .top { background: #1d1f4d; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 46px; }
+  .idp .brand { font-family: Georgia, "Times New Roman", serif; font-size: 17px; letter-spacing: .01em; }
+  .idp .brand::before { content: "◆ "; color: #9aa0ff; }
+  .idp .me { font-size: 12.5px; opacity: .9; }
+  .idp .nav { background: #fff; border-bottom: 1px solid var(--line); padding: 0 20px; display: flex; gap: 22px; font-size: 13px; }
+  .idp .nav span { padding: 10px 0; color: var(--muted); } .idp .nav span.on { color: #1b1c2b; font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+  .idp .nav .count { background: #c2362b; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 2px; margin-left: 4px; }
+  .idp .body { padding: 22px 26px 26px; }
+  .idp .narrow { max-width: 600px; margin: 0 auto; }
+  .idp h4.title { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 400; margin-bottom: 6px; }
+  .idp .sub { color: var(--muted); margin-bottom: 16px; }
+  .idp .panel { background: #fff; border: 1px solid var(--line); border-radius: 2px; padding: 14px 16px; margin-bottom: 12px; }
+  .idp .panel h4 { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .idp .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .idp .cols dl { grid-template-columns: 1fr; gap: 2px; } .idp .cols dd { margin-bottom: 8px; }
+  .idp .note { border-left: 3px solid var(--accent); background: #ecedfa; padding: 9px 12px; font-size: 13px; margin-bottom: 12px; }
+  .idp .note.warn { border-color: #b26a00; background: #fbf1dc; }
+  .idp .btn { display: inline-block; border: 1px solid var(--accent); border-radius: 2px; padding: 8px 18px; font-weight: 700; font-size: 13px; background: var(--accent); color: #fff; }
+  .idp .btn.ghost { background: #fff; color: var(--accent); }
+  .idp .btn.danger { background: #fff; color: #a3271e; border-color: #a3271e; }
+  .idp .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+  .idp .field { margin-bottom: 12px; } .idp .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .idp .input { border: 1px solid #9a9db3; border-radius: 2px; padding: 8px 10px; background: #fff; }
+  .idp table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+  .idp th { text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .idp td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .idp .tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 2px; }
+  .idp .tag.on { background: #dff0e4; color: #1c5a31; } .idp .tag.pend { background: #fbf1dc; color: #7a4b00; } .idp .tag.new { background: #ecedfa; color: #2c2f8a; }
+  .idp .fine { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- screenshot mode: frames only ---------- */
+  body.shots { background: #fff; }
+  body.shots .page > header p, body.shots .cast, body.shots .behind, body.shots .step > p, body.shots h2.path + p, body.shots .rejoin { display: none; }
+  body.shots .browser { box-shadow: none; }
+  /* ?only=<frame id>: that one frame and nothing else */
+  body.only { background: #fff; padding: 20px; }
+  body.only .page { display: none; }
+  body.only .browser { box-shadow: none; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  @media print { .toolbar { display: none; } .step { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>Moving a SAML connection to OpenID Connect, screen by screen</h1>
+  <p>An application and an identity provider already trust each other through a SAML single sign-on connection. This walkthrough shows what the people involved would see when that connection is replaced with an OpenID Connect one using <a href="draft-openid-ipsie-saml-connection-migration.html">SAML Connection Migration to OpenID Connect</a>: nobody copies a client ID or a secret between two admin consoles, and existing user accounts stay where they are.</p>
+  <p class="disclaimer">The screens are illustrative mockups of two made-up products. The specification defines the messages the two systems exchange, not what either product looks like.</p>
+
+  <ul class="cast">
+    <li><strong><span class="swatch sp"></span>Acme Projects</strong>The application, at <code>app.example</code>. In the specification it is the service provider (SP), which becomes an OpenID Connect relying party.</li>
+    <li><strong><span class="swatch idp"></span>Example Identity</strong>The identity provider (IdP), at <code>idp.example</code>. It runs both the SAML identity provider and the OpenID provider.</li>
+    <li><strong>Sam</strong>Manages single sign-on for Acme's workspace in Acme Projects.</li>
+    <li><strong>Ines</strong>An administrator of Example Identity. She only appears in the second path.</li>
+  </ul>
+
+  <div class="toolbar"><button type="button" id="shots-toggle" aria-pressed="false">Show screens only (for screenshots)</button></div>
+</header>
+
+<!-- ====================== PATH A ====================== -->
+<h2 class="path" id="path-a">Path A: Sam can approve at both ends</h2>
+<p>Sam manages the connection in Acme Projects and is also an administrator of Example Identity. The whole migration takes one sitting.</p>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A1</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>The application offers to migrate the connection</h3>
+  <p>Sam opens the single sign-on settings. The SAML connection is working as it has for years. Because the application has found that the identity provider supports migration, it offers to move the connection.</p>
+  <div class="screen sp" id="a1-app-sso-settings" data-url="app.example/t/acme/settings/sso">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings</div><h4 class="title">Single sign-on</h4>
+      <div class="banner offer"><div><strong>Move this connection to OpenID Connect</strong>Example Identity supports automatic migration. Your users and their accounts stay exactly as they are.</div><span class="btn">Migrate to OpenID Connect</span></div>
+      <div class="card">
+        <div class="card-head"><h4>SAML 2.0</h4><span class="pill active">Active</span></div>
+        <dl>
+          <dt>Identity provider</dt><dd>Example Identity</dd>
+          <dt>IdP entity ID</dt><dd class="mono">https://idp.example/saml/metadata</dd>
+          <dt>Our entity ID</dt><dd class="mono">https://app.example/t/acme</dd>
+          <dt>Signing certificate</dt><dd>Stored, valid</dd>
+          <dt>Accounts</dt><dd>214 people sign in with this connection</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: how the application knows it can offer this</summary>
+    <ol>
+      <li>The identity provider's SAML metadata names its OpenID provider. If the application has no metadata URL, it asks Sam for the address instead.</li>
+      <li>The application reads that OpenID provider's metadata, which lists the three migration endpoints and, usually, the SAML entity ID of the same identity provider.</li>
+      <li>If the entity ID is there and does not match the SAML connection, the application stops here. (<a href="draft-openid-ipsie-saml-connection-migration.html#discovery">Discovery</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A2</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>The application says what it is about to ask for</h3>
+  <p>Before sending Sam anywhere, the application shows which identity provider it found and what will happen. Nothing has changed yet.</p>
+  <div class="screen sp" id="a2-app-confirm" data-url="app.example/t/acme/settings/sso/migrate">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings / Single sign-on</div><h4 class="title">Migrate to OpenID Connect</h4>
+      <div class="card">
+        <div class="card-head"><h4>We found your identity provider</h4><span class="pill active">Matches your SAML connection</span></div>
+        <dl>
+          <dt>OpenID provider</dt><dd class="mono">https://idp.example/</dd>
+          <dt>Same party as</dt><dd class="mono">https://idp.example/saml/metadata</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>What happens next</h4></div>
+        <ol class="steps-list">
+          <li>You'll go to Example Identity to sign in and approve the new connection.</li>
+          <li>We'll set it up next to your SAML connection, as <em>pending</em>.</li>
+          <li>Nothing changes for your users until you test it and switch over.</li>
+        </ol>
+        <div class="btn-row"><span class="btn">Continue to Example Identity</span><span class="btn ghost">Cancel</span></div>
+      </div>
+    </div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: the request goes straight from the application to the identity provider</summary>
+    <ol>
+      <li>When Sam continues, the application sends the migration request directly to the identity provider, not through the browser. It names the SAML connection being replaced and describes the OpenID Connect client it wants: here, by the address of a document the application publishes about itself.</li>
+      <li>Because the application publishes a key at that address, it signs the request, so the identity provider knows the request really comes from the site it already sends sign-ins to.</li>
+      <li>The identity provider checks that every address in the request is on the same site as the one it already delivers SAML sign-ins to. A request pointing anywhere else is refused before any person sees it.</li>
+      <li>It answers with a short-lived reference. Only that reference travels through Sam's browser. (<a href="draft-openid-ipsie-saml-connection-migration.html#request">Migration Request</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A3</span><span class="who idp">Sam, at Example Identity</span></div>
+  <h3>Sam signs in at the identity provider</h3>
+  <p>The browser lands at the identity provider carrying only the reference to the request. The identity provider needs to know who is presenting it, so Sam signs in.</p>
+  <div class="screen idp" id="a3-idp-sign-in" data-url="idp.example/saml/migrate?request_uri=urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Acme Corp</span></div>
+    <div class="body"><div class="narrow" style="max-width:380px; padding-top:26px">
+      <h4 class="title">Sign in to continue</h4>
+      <p class="sub">Acme Projects sent you here to approve a change to its sign-in connection.</p>
+      <div class="panel">
+        <div class="field"><label>Email</label><div class="input">sam@acme.example</div></div>
+        <div class="field"><label>Password</label><div class="input">••••••••••••</div></div>
+        <div class="btn-row"><span class="btn">Sign in</span></div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A4</span><span class="who idp">Sam, at Example Identity</span></div>
+  <h3>The identity provider asks for approval</h3>
+  <p>Sam administers Acme Projects at Example Identity, so the identity provider shows what is being replaced and what would be created, and asks for a decision. This is the only approval in the flow.</p>
+  <div class="screen idp" id="a4-idp-approve" data-url="idp.example/saml/migrate?request_uri=urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Sam Rivera · Administrator</span></div>
+    <div class="body"><div class="narrow" style="max-width:720px">
+      <h4 class="title">Replace a SAML connection with OpenID Connect?</h4>
+      <p class="sub">Acme Projects is asking to sign people in with OpenID Connect instead of SAML.</p>
+      <div class="cols">
+        <div class="panel"><h4>Being replaced</h4><dl>
+          <dt>SAML application</dt><dd>Acme Projects</dd>
+          <dt>Entity ID</dt><dd class="mono">https://app.example/t/acme</dd>
+          <dt>Sign-ins are sent to</dt><dd class="mono">https://app.example/t/acme/saml/acs</dd>
+        </dl></div>
+        <div class="panel"><h4>Will be created</h4><dl>
+          <dt>OpenID Connect client</dt><dd>Acme on app.example</dd>
+          <dt>Client ID</dt><dd class="mono">https://app.example/t/acme/client-metadata</dd>
+          <dt>Sign-ins will be sent to</dt><dd class="mono">https://app.example/t/acme/oidc/callback</dd>
+          <dt>Signs its requests with</dt><dd>A key it publishes at app.example. No secret to copy.</dd>
+        </dl></div>
+      </div>
+      <div class="note">Every address above belongs to <strong>app.example</strong>, where this application already receives sign-ins, and the request was signed with a key published there.</div>
+      <p class="fine" style="margin-top:0">The SAML application stays enabled. People keep the same accounts in Acme Projects.</p>
+      <div class="btn-row"><span class="btn">Approve</span><span class="btn ghost">Decline</span></div>
+    </div></div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: from approval to a verified connection</summary>
+    <ol>
+      <li>On approval the identity provider creates the OpenID Connect client, records that it replaces the SAML application, and sends Sam's browser back to the application with a one-time code. (<a href="draft-openid-ipsie-saml-connection-migration.html#processing">Identity Provider Processing</a>)</li>
+      <li>The application checks that the code belongs to the migration Sam started in this browser session, then exchanges it directly with the identity provider, signing that request too. (<a href="draft-openid-ipsie-saml-connection-migration.html#token-request">Redeeming the Code</a>)</li>
+      <li>The identity provider answers with the new client's configuration, signed with the same key it uses to sign SAML sign-ins for this application.</li>
+      <li>The application verifies that signature with the certificate it already holds for the SAML connection. This is the step that proves the OpenID provider is run by the same party as the SAML identity provider. (<a href="draft-openid-ipsie-saml-connection-migration.html#response">Migration Response</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A5</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>The new connection exists, but is not in use yet</h3>
+  <p>Sam is back in the application. The OpenID Connect connection has been set up next to the SAML one and marked pending. Everyone still signs in with SAML.</p>
+  <div class="screen sp" id="a5-app-pending" data-url="app.example/t/acme/settings/sso">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings</div><h4 class="title">Single sign-on</h4>
+      <div class="banner ok"><div><strong><span class="check">✓</span> OpenID Connect connection created and verified</strong>Example Identity signed it with the certificate your SAML connection already trusts.</div></div>
+      <div class="card">
+        <div class="card-head"><h4>OpenID Connect</h4><span class="pill pending">Pending: not used for sign-in yet</span></div>
+        <dl>
+          <dt>Issuer</dt><dd class="mono">https://idp.example/</dd>
+          <dt>Client ID</dt><dd class="mono">https://app.example/t/acme/client-metadata</dd>
+        </dl>
+        <div class="btn-row"><span class="btn">Test sign-in</span><span class="btn ghost">Discard</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>SAML 2.0</h4><span class="pill active">Active</span></div>
+        <dl><dt>Identity provider</dt><dd>Example Identity</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A6</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>A test sign-in shows which account it would reach</h3>
+  <p>Sam signs in once over the pending connection. The application reports which existing account that sign-in matches, without changing any account.</p>
+  <div class="screen sp" id="a6-app-test" data-url="app.example/t/acme/settings/sso/test">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings / Single sign-on</div><h4 class="title">Test sign-in</h4>
+      <div class="banner ok"><div><strong><span class="check">✓</span> The test sign-in worked</strong>It matches an account that already exists. No account was changed.</div></div>
+      <div class="card">
+        <div class="card-head"><h4>What Example Identity told us</h4></div>
+        <dl>
+          <dt>Signed in as</dt><dd>sam@acme.example</dd>
+          <dt>SAML name ID</dt><dd class="mono">sam@acme.example</dd>
+          <dt>Matches account</dt><dd><strong>Sam Rivera</strong>, the same account this person uses with SAML today</dd>
+        </dl>
+        <p class="fine">Each person's account is linked the first time they sign in with OpenID Connect.</p>
+        <div class="btn-row"><span class="btn">Switch sign-in to OpenID Connect</span><span class="btn ghost">Keep SAML for now</span></div>
+      </div>
+    </div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: how existing accounts are found</summary>
+    <ol>
+      <li>Accounts in the application are keyed by the SAML name identifier. OpenID Connect identifies people differently.</li>
+      <li>So every ID token issued to a migrated client also carries the name identifier the identity provider would have sent over SAML, in a claim called <code>sub_id</code>.</li>
+      <li>On a person's first OpenID Connect sign-in the application finds their account by that name identifier and records the new identifier on it. Later sign-ins use the new identifier. (<a href="draft-openid-ipsie-saml-connection-migration.html#continuity">Identity Continuity</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A7</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>Sam switches over, and can switch back</h3>
+  <p>Switching is a separate, explicit action. The SAML connection is kept, so going back needs nothing from the identity provider.</p>
+  <div class="screen sp" id="a7-app-active" data-url="app.example/t/acme/settings/sso">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings</div><h4 class="title">Single sign-on</h4>
+      <div class="card">
+        <div class="card-head"><h4>OpenID Connect</h4><span class="pill active">Active</span></div>
+        <dl>
+          <dt>Issuer</dt><dd class="mono">https://idp.example/</dd>
+          <dt>Accounts linked</dt><dd>3 of 214. The rest link as people next sign in.</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>SAML 2.0</h4><span class="pill kept">Kept for rollback</span></div>
+        <p>SAML sign-ins are not accepted while OpenID Connect is active.</p>
+        <div class="btn-row"><span class="btn ghost">Switch back to SAML</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step A8</span><span class="who idp">Sam, at Example Identity</span></div>
+  <h3>At the identity provider, both connections sit side by side</h3>
+  <p>The identity provider never switches the SAML application off by itself. An administrator removes it later, once the application no longer needs it.</p>
+  <div class="screen idp" id="a8-idp-app-page" data-url="idp.example/admin/apps/acme-projects/sign-on">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Sam Rivera · Administrator</span></div>
+    <div class="nav"><span>Directory</span><span class="on">Applications</span><span>Requests</span><span>Reports</span></div>
+    <div class="body">
+      <h4 class="title">Acme Projects</h4><p class="sub">Sign-on methods</p>
+      <table>
+        <tr><th>Method</th><th>Status</th><th>Details</th><th></th></tr>
+        <tr><td><strong>OpenID Connect</strong><br><span class="tag new">Created by migration</span></td><td><span class="tag on">Enabled</span></td><td>Replaces the SAML application below.<br>Approved by Sam Rivera.<br>Sends each person's SAML name ID so accounts can be matched.</td><td></td></tr>
+        <tr><td><strong>SAML 2.0</strong></td><td><span class="tag on">Enabled</span></td><td>Still available in case Acme Projects switches back.</td><td><span class="btn danger">Remove…</span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== PATH B ====================== -->
+<h2 class="path" id="path-b">Path B: someone else has to approve</h2>
+<p>Often the person who manages an application is not an administrator of the identity provider. Steps A1 and A2 are the same. The difference starts when Sam arrives at Example Identity without administrator rights there.</p>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step B1</span><span class="who idp">Sam, at Example Identity</span></div>
+  <h3>The identity provider holds the request for an administrator</h3>
+  <p>Sam signs in as before, but cannot approve. The identity provider does not ask; it says the request will wait for someone who can, and sends Sam back.</p>
+  <div class="screen idp" id="b1-idp-held" data-url="idp.example/saml/migrate?request_uri=urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Sam Rivera</span></div>
+    <div class="body"><div class="narrow">
+      <h4 class="title">This needs an administrator</h4>
+      <p class="sub">Acme Projects is asking to sign people in with OpenID Connect instead of SAML.</p>
+      <div class="note warn">You don't administer Acme Projects at Example Identity, so you can't approve this yourself.</div>
+      <div class="panel"><h4>What happens now</h4>
+        <p>We'll hold the request for your administrators and show them that you presented it. You don't need to come back here: Acme Projects will pick up their decision by itself.</p>
+        <div class="btn-row"><span class="btn">Return to Acme Projects</span></div>
+      </div>
+    </div></div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: waiting without a browser</summary>
+    <ol>
+      <li>The identity provider only does this if the application said it is able to wait, and if the application signs its requests with a key. Otherwise it shows Sam an error.</li>
+      <li>Sam's browser returns to the application with a one-time code, exactly as after an approval. No client has been created.</li>
+      <li>The application redeems the code and is told the decision is pending, along with a value to ask again with and how often it may ask.</li>
+      <li>Only after that does the identity provider show the request to its administrators. A request nobody redeemed is never shown to them. (<a href="draft-openid-ipsie-saml-connection-migration.html#deferred">Deferred Approval</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step B2</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>The application waits</h3>
+  <p>Back in the application, the SAML connection is untouched. The application keeps checking with the identity provider in the background.</p>
+  <div class="screen sp" id="b2-app-waiting" data-url="app.example/t/acme/settings/sso">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings</div><h4 class="title">Single sign-on</h4>
+      <div class="banner wait"><div><strong>Waiting for an administrator at Example Identity</strong>Ask one of them to approve the request you just made. We'll check for their answer automatically.</div></div>
+      <div class="card">
+        <div class="card-head"><h4>OpenID Connect</h4><span class="pill waiting">Waiting for approval</span></div>
+        <dl>
+          <dt>Requested by</dt><dd>You, a few minutes ago</dd>
+          <dt>Identity provider</dt><dd class="mono">https://idp.example/</dd>
+        </dl>
+        <div class="btn-row"><span class="btn ghost">Cancel request</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>SAML 2.0</h4><span class="pill active">Active</span></div>
+        <dl><dt>Identity provider</dt><dd>Example Identity</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step B3</span><span class="who idp">Ines, at Example Identity</span></div>
+  <h3>An administrator finds the request waiting</h3>
+  <p>Ines, an administrator of Example Identity, sees the request in her console. It says who presented it.</p>
+  <div class="screen idp" id="b3-idp-requests" data-url="idp.example/admin/requests">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Ines Okafor · Administrator</span></div>
+    <div class="nav"><span>Directory</span><span>Applications</span><span class="on">Requests <span class="count">1</span></span><span>Reports</span></div>
+    <div class="body">
+      <h4 class="title">Requests waiting for you</h4><p class="sub">Changes that someone without administrator rights has asked for.</p>
+      <table>
+        <tr><th>Request</th><th>Application</th><th>Presented by</th><th>Received</th><th></th></tr>
+        <tr><td><strong>Replace SAML with OpenID Connect</strong><br><span class="tag pend">Waiting</span></td><td>Acme Projects</td><td>Sam Rivera<br><span class="mono">sam@acme.example</span></td><td>2 hours ago</td><td><span class="btn ghost">Review</span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step B4</span><span class="who idp">Ines, at Example Identity</span></div>
+  <h3>The administrator reviews and approves</h3>
+  <p>Ines sees the same facts Sam would have seen in step A4, plus who asked. She is expected to confirm it the way she would any request to set up a connection, for example by checking with Sam.</p>
+  <div class="screen idp" id="b4-idp-review" data-url="idp.example/admin/requests/4821">
+    <div class="top"><span class="brand">Example Identity</span><span class="me">Ines Okafor · Administrator</span></div>
+    <div class="nav"><span>Directory</span><span>Applications</span><span class="on">Requests <span class="count">1</span></span><span>Reports</span></div>
+    <div class="body"><div class="narrow" style="max-width:720px">
+      <h4 class="title">Replace a SAML connection with OpenID Connect?</h4>
+      <div class="note warn"><strong>Presented by Sam Rivera</strong> (sam@acme.example), 2 hours ago. Sam is not an administrator of this application. Confirm with them that they asked for this.</div>
+      <div class="cols">
+        <div class="panel"><h4>Being replaced</h4><dl>
+          <dt>SAML application</dt><dd>Acme Projects</dd>
+          <dt>Entity ID</dt><dd class="mono">https://app.example/t/acme</dd>
+          <dt>Sign-ins are sent to</dt><dd class="mono">https://app.example/t/acme/saml/acs</dd>
+        </dl></div>
+        <div class="panel"><h4>Would be created</h4><dl>
+          <dt>OpenID Connect client</dt><dd>Acme on app.example</dd>
+          <dt>Client ID</dt><dd class="mono">https://app.example/t/acme/client-metadata</dd>
+          <dt>Sign-ins will be sent to</dt><dd class="mono">https://app.example/t/acme/oidc/callback</dd>
+          <dt>Signs its requests with</dt><dd>A key it publishes at app.example</dd>
+        </dl></div>
+      </div>
+      <div class="btn-row"><span class="btn">Approve</span><span class="btn ghost">Decline</span></div>
+    </div></div>
+  </div>
+  <details class="behind"><summary>Behind the scenes: the application collects the result</summary>
+    <ol>
+      <li>The application has been asking the identity provider for the decision at the pace it was told to. Every one of those requests is signed with the application's key, so nobody else can collect the result.</li>
+      <li>After Ines approves, the next time the application asks, the identity provider repeats its checks against its current record of the SAML application, creates the OpenID Connect client, and returns the same signed response as in path A.</li>
+      <li>The client is created when the application collects the result, not when Ines clicks Approve, so an approval nobody collects changes nothing. (<a href="draft-openid-ipsie-saml-connection-migration.html#polling">Polling</a>)</li>
+    </ol>
+  </details>
+</section>
+
+<section class="step">
+  <div class="step-head"><span class="step-num">Step B5</span><span class="who sp">Sam, at Acme Projects</span></div>
+  <h3>The application has the approved connection</h3>
+  <p>When Sam next looks, the request has been approved and the connection is pending, verified in the same way as in path A.</p>
+  <div class="screen sp" id="b5-app-approved" data-url="app.example/t/acme/settings/sso">
+    <div class="side"><div class="logo">Acme Projects</div><ul><li>Projects</li><li>People</li><li class="on">Single sign-on</li><li>Billing</li></ul><div class="org">Workspace: Acme</div></div>
+    <div class="main">
+      <div class="crumb">Settings</div><h4 class="title">Single sign-on</h4>
+      <div class="banner ok"><div><strong><span class="check">✓</span> Example Identity approved your request</strong>The OpenID Connect connection is set up and verified with the certificate your SAML connection already trusts.</div></div>
+      <div class="card">
+        <div class="card-head"><h4>OpenID Connect</h4><span class="pill pending">Pending: not used for sign-in yet</span></div>
+        <dl>
+          <dt>Issuer</dt><dd class="mono">https://idp.example/</dd>
+          <dt>Client ID</dt><dd class="mono">https://app.example/t/acme/client-metadata</dd>
+        </dl>
+        <div class="btn-row"><span class="btn">Test sign-in</span><span class="btn ghost">Discard</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>SAML 2.0</h4><span class="pill active">Active</span></div>
+        <dl><dt>Identity provider</dt><dd>Example Identity</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p class="rejoin">From here path B continues exactly like path A from <a href="#a6-app-test">step A6</a>: Sam tests a sign-in, then switches over.</p>
+
+</div>
+
+<script>
+// Wrap every mock screen in a browser window showing the address of that step.
+document.querySelectorAll('.screen').forEach(function (screen) {
+  var url = screen.dataset.url || '';
+  var host = url.split('/')[0];
+  var win = document.createElement('div'); win.className = 'browser';
+  var chrome = document.createElement('div'); chrome.className = 'chrome'; chrome.setAttribute('aria-hidden', 'true');
+  var dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>';
+  var addr = document.createElement('span'); addr.className = 'address';
+  var b = document.createElement('b'); b.textContent = host;
+  addr.append('https://', b, url.slice(host.length));
+  chrome.append(dots, addr);
+  var scroll = document.createElement('div'); scroll.className = 'scroll';
+  screen.before(win); scroll.append(screen); win.append(chrome, scroll);
+  // the frame takes over the id, so a screenshot of #a4-idp-approve includes the address bar
+  win.id = screen.id; screen.removeAttribute('id');
+});
+
+// Screenshot mode: frames and headings only. Also turned on by ?shots=1.
+var toggle = document.getElementById('shots-toggle');
+function setShots(on) {
+  document.body.classList.toggle('shots', on);
+  toggle.setAttribute('aria-pressed', String(on));
+  toggle.textContent = on ? 'Show the full walkthrough' : 'Show screens only (for screenshots)';
+}
+toggle.addEventListener('click', function () { setShots(!document.body.classList.contains('shots')); });
+var params = new URLSearchParams(location.search);
+if (params.get('shots') === '1') setShots(true);
+
+// ?only=a4-idp-approve shows that single frame by itself, for capturing one image per screen.
+var only = params.get('only') && document.getElementById(params.get('only'));
+if (only && only.classList.contains('browser')) {
+  document.body.classList.add('only');
+  document.body.prepend(only);
+}
+</script>
+</body>
+</html>

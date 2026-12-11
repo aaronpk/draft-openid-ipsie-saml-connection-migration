@@ -5,6 +5,7 @@
 This is the working area for the individual Internet-Draft, "SAML Connection Migration to OpenID Connect".
 
 * [Editor's Copy](https://aaronpk.github.io/draft-openid-ipsie-saml-connection-migration/#go.draft-openid-ipsie-saml-connection-migration.html)
+* [Illustrated walkthrough](https://aaronpk.github.io/draft-openid-ipsie-saml-connection-migration/walkthrough.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-openid-ipsie-saml-connection-migration)
 * [Individual Draft](https://datatracker.ietf.org/doc/html/draft-openid-ipsie-saml-connection-migration)
 * [Compare Editor's Copy to Individual Draft](https://aaronpk.github.io/draft-openid-ipsie-saml-connection-migration/#go.draft-openid-ipsie-saml-connection-migration.diff)
