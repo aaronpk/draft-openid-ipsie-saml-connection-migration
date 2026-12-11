@@ -1,29 +1,30 @@
 ---
 title: "SAML Connection Migration to OpenID Connect"
 abbrev: "SAML Connection Migration"
-category: std
+category: info
 
-docname: draft-parecki-oauth-saml-connection-migration-latest
-submissiontype: IETF
+docname: draft-parecki-openid-saml-connection-migration-latest
+submissiontype: "independent"
 number:
 date:
-consensus: true
 v: 3
-area: "Security"
-workgroup: "Web Authorization Protocol"
+# area: AREA
+workgroup: IPSIE Working Group
 keyword:
+ - openid
+ - ipsie
  - saml
  - openid connect
  - migration
  - single sign-on
  - enterprise
 venue:
-  group: "Web Authorization Protocol"
-  type: "Working Group"
-  mail: "oauth@ietf.org"
-  arch: "https://mailarchive.ietf.org/arch/browse/oauth/"
+  group: IPSIE
+  type: Working Group
+  mail: openid-specs-ipsie@lists.openid.net
+  arch: https://openid.net/wg/ipsie/
   github: "aaronpk/draft-parecki-oauth-saml-connection-migration"
-  latest: "https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-parecki-oauth-saml-connection-migration.html"
+  latest: "https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-parecki-openid-saml-connection-migration.html"
 
 author:
  -

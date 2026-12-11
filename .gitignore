@@ -18,7 +18,8 @@
 /versioned/
 Gemfile.lock
 archive.json
-draft-parecki-oauth-saml-connection-migration.xml
+draft-parecki-openid-saml-connection-migration.xml
 package-lock.json
 report.xml
 !requirements.txt
+!/draft-parecki-oauth-saml-connection-migration.html

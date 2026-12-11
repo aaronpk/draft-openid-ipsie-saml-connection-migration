@@ -1,3 +1,6 @@
+# The draft was renamed. This page redirects its old URL to the new one.
+GHPAGES_EXTRA := draft-parecki-oauth-saml-connection-migration.html
+
 LIBDIR := lib
 -include $(LIBDIR)/main.mk
 
