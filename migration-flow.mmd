@@ -1,0 +1,66 @@
+%% SAML Connection Migration to OpenID Connect: the migration flow.
+%% Source of truth is draft-openid-ipsie-saml-connection-migration.md. Update this when the flow changes.
+sequenceDiagram
+    autonumber
+    actor Admin as SP Admin (browser)
+    participant SP as Service Provider
+    participant IdP as Identity Provider
+    actor IdPAdmin as IdP Admin
+
+    Admin->>SP: Click "Migrate to OpenID Connect"
+
+    Note over SP,IdP: Discovery
+    SP->>IdP: GET SAML metadata (if the SP has a metadata URL)
+    IdP-->>SP: OpenIDProvider extension with issuer
+    SP->>IdP: GET OpenID Provider metadata
+    IdP-->>SP: saml_migration_* endpoints, saml_idp_entity_id
+    SP->>SP: Check saml_idp_entity_id against the SAML connection
+
+    Note over SP,IdP: Migration request (direct, not through the browser)
+    SP->>IdP: POST saml_migration_request_endpoint<br/>saml_sp_entity_id, redirect_uri, state, code_challenge,<br/>client_id + client_assertion, or client_metadata
+    opt Client described by reference
+        IdP->>SP: GET Client ID Metadata Document and jwks_uri
+        SP-->>IdP: Client metadata and keys
+        IdP->>IdP: Verify client_assertion
+    end
+    IdP->>IdP: Find SAML SP record,<br/>check every URL has the ACS origin
+    IdP-->>SP: 201 request_uri, expires_in
+
+    Note over Admin,IdP: Approval
+    SP-->>Admin: Redirect to saml_migration_endpoint
+    Admin->>IdP: GET saml_migration_endpoint?request_uri=...
+    IdP->>Admin: Authenticate the user
+
+    alt User administers the service provider at the IdP
+        IdP->>Admin: Show SP being replaced and client to be created
+        Admin->>IdP: Approve
+        IdP->>IdP: Create Migrated Client,<br/>link it to the SAML SP record
+        IdP-->>Admin: Redirect to redirect_uri with code, state, iss
+        Admin->>SP: code, state, iss
+        SP->>SP: Verify state and iss
+        SP->>IdP: POST saml_migration_token_endpoint<br/>code, code_verifier, redirect_uri,<br/>client_assertion or jwks
+        IdP-->>SP: Migration response (JWT signed with SAML signing key)
+    else User is not an administrator and the request allows deferral
+        IdP->>Admin: Tell the user the request will wait for an administrator
+        IdP-->>Admin: Redirect to redirect_uri with code, state, iss
+        Admin->>SP: code, state, iss
+        SP->>SP: Verify state and iss
+        SP->>IdP: POST saml_migration_token_endpoint<br/>code, code_verifier, redirect_uri,<br/>client_assertion or jwks
+        IdP-->>SP: 400 authorization_pending<br/>deferral_code, expires_in, interval, client_id
+        SP-->>Admin: Waiting for approval at the IdP
+        IdP->>IdPAdmin: Show who presented the request,<br/>the SP and the client
+        loop Every interval seconds until a decision
+            SP->>IdP: POST saml_migration_token_endpoint<br/>deferral_code, client_assertion
+            IdP-->>SP: authorization_pending
+        end
+        IdPAdmin->>IdP: Approve
+        SP->>IdP: POST saml_migration_token_endpoint<br/>deferral_code, client_assertion
+        IdP->>IdP: Repeat the request checks,<br/>create Migrated Client
+        IdP-->>SP: Migration response (JWT signed with SAML signing key)
+    end
+
+    Note over Admin,SP: Validation and cutover
+    SP->>SP: Verify response with the SAML certificate it already holds,<br/>store as a pending connection
+    Admin->>SP: Test sign-in over the pending connection
+    Admin->>SP: Activate OpenID Connect
+    Note over SP,IdP: On each user's first OpenID Connect sign-in,<br/>the SP links the account using sub_id
