@@ -1,4 +1,4 @@
 # License
 
 See the
-[guidelines for contributions](https://github.com/aaronpk/draft-parecki-oauth-saml-connection-migration/blob/main/CONTRIBUTING.md).
+[guidelines for contributions](https://github.com/aaronpk/draft-openid-ipsie-saml-connection-migration/blob/main/CONTRIBUTING.md).

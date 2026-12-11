@@ -23,8 +23,8 @@ venue:
   type: Working Group
   mail: openid-specs-ipsie@lists.openid.net
   arch: https://openid.net/wg/ipsie/
-  github: "aaronpk/draft-parecki-oauth-saml-connection-migration"
-  latest: "https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-openid-ipsie-saml-connection-migration.html"
+  github: "aaronpk/draft-openid-ipsie-saml-connection-migration"
+  latest: "https://aaronpk.github.io/draft-openid-ipsie-saml-connection-migration/draft-openid-ipsie-saml-connection-migration.html"
 
 author:
  -
