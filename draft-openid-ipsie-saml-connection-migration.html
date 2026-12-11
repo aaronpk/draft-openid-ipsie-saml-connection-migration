@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>SAML Connection Migration to OpenID Connect</title>
+<meta content="Aaron Parecki" name="author">
+<meta content="
+       This specification defines a way to replace an existing SAML 2.0 single sign-on connection between a service provider and an identity provider with an OpenID Connect connection between the same two parties, without an administrator re-registering the application or copying credentials. The trust already established by the SAML connection is used to authenticate the new OpenID Connect client registration, and the SAML name identifier is carried in ID Tokens so that existing user accounts are preserved. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="openid" name="keyword">
+<meta content="ipsie" name="keyword">
+<meta content="saml" name="keyword">
+<meta content="openid connect" name="keyword">
+<meta content="migration" name="keyword">
+<meta content="single sign-on" name="keyword">
+<meta content="enterprise" name="keyword">
+<meta content="draft-openid-ipsie-saml-connection-migration-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-openid-ipsie-saml-connection-migration.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">SAML Connection Migration</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Parecki</td>
+<td class="center">Expires 14 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">IPSIE Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-openid-ipsie-saml-connection-migration-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-11" class="published">11 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">A. Parecki</div>
+<div class="org">Okta</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">SAML Connection Migration to OpenID Connect</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This specification defines a way to replace an existing SAML 2.0 single sign-on connection between a service provider and an identity provider with an OpenID Connect connection between the same two parties, without an administrator re-registering the application or copying credentials. The trust already established by the SAML connection is used to authenticate the new OpenID Connect client registration, and the SAML name identifier is carried in ID Tokens so that existing user accounts are preserved.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        The latest revision of this draft can be found at <span><a href="https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-openid-ipsie-saml-connection-migration.html">https://aaronpk.github.io/draft-parecki-oauth-saml-connection-migration/draft-openid-ipsie-saml-connection-migration.html</a></span>.
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-openid-ipsie-saml-connection-migration/">https://datatracker.ietf.org/doc/draft-openid-ipsie-saml-connection-migration/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">
+        Discussion of this document takes place on the
+        IPSIE Working Group mailing list (<span><a href="mailto:openid-specs-ipsie@lists.openid.net">mailto:openid-specs-ipsie@lists.openid.net</a></span>),
+        which is archived at <span><a href="https://openid.net/wg/ipsie/">https://openid.net/wg/ipsie/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+<p id="section-note.1-4">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/aaronpk/draft-parecki-oauth-saml-connection-migration">https://github.com/aaronpk/draft-parecki-oauth-saml-connection-migration</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-conventions-and-terminology" class="internal xref">Conventions and Terminology</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-overview" class="internal xref">Overview</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-discovery" class="internal xref">Discovery</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-openid-provider-metadata" class="internal xref">OpenID Provider Metadata</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-saml-metadata-extension" class="internal xref">SAML Metadata Extension</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-service-provider-processing" class="internal xref">Service Provider Processing</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-migration-request" class="internal xref">Migration Request</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-client-described-by-referen" class="internal xref">Client Described by Reference</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.1">
+                    <p id="section-toc.1-1.4.2.1.2.1.1"><a href="#section-4.1.1" class="auto internal xref">4.1.1</a>.  <a href="#name-authenticating-the-request" class="internal xref">Authenticating the Request</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-client-described-by-value" class="internal xref">Client Described by Value</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-validating-the-request" class="internal xref">Validating the Request</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-identity-provider-processin" class="internal xref">Identity Provider Processing</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-deferred-approval" class="internal xref">Deferred Approval</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.1">
+                    <p id="section-toc.1-1.5.2.1.2.1.1"><a href="#section-5.1.1" class="auto internal xref">5.1.1</a>.  <a href="#name-polling" class="internal xref">Polling</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-redeeming-the-code" class="internal xref">Redeeming the Code</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-migration-response" class="internal xref">Migration Response</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-validating-the-response" class="internal xref">Validating the Response</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-identity-continuity" class="internal xref">Identity Continuity</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-cutover-and-rollback" class="internal xref">Cutover and Rollback</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-starting-at-the-identity-pr" class="internal xref">Starting at the Identity Provider</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-use-with-other-configuratio" class="internal xref">Use with Other Configuration Mechanisms</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-origin-binding" class="internal xref">Origin Binding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
+                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-request-authentication" class="internal xref">Request Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3">
+                <p id="section-toc.1-1.12.2.3.1"><a href="#section-12.3" class="auto internal xref">12.3</a>.  <a href="#name-the-request-endpoint" class="internal xref">The Request Endpoint</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.4">
+                <p id="section-toc.1-1.12.2.4.1"><a href="#section-12.4" class="auto internal xref">12.4</a>.  <a href="#name-deferred-approval-2" class="internal xref">Deferred Approval</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.5">
+                <p id="section-toc.1-1.12.2.5.1"><a href="#section-12.5" class="auto internal xref">12.5</a>.  <a href="#name-mix-up-and-substitution" class="internal xref">Mix-Up and Substitution</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.6">
+                <p id="section-toc.1-1.12.2.6.1"><a href="#section-12.6" class="auto internal xref">12.6</a>.  <a href="#name-key-strength-and-reuse" class="internal xref">Key Strength and Reuse</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.7">
+                <p id="section-toc.1-1.12.2.7.1"><a href="#section-12.7" class="auto internal xref">12.7</a>.  <a href="#name-key-registration" class="internal xref">Key Registration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.8">
+                <p id="section-toc.1-1.12.2.8.1"><a href="#section-12.8" class="auto internal xref">12.8</a>.  <a href="#name-fetching-client-metadata" class="internal xref">Fetching Client Metadata</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.9">
+                <p id="section-toc.1-1.12.2.9.1"><a href="#section-12.9" class="auto internal xref">12.9</a>.  <a href="#name-name-identifier-disclosure" class="internal xref">Name Identifier Disclosure</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.10">
+                <p id="section-toc.1-1.12.2.10.1"><a href="#section-12.10" class="auto internal xref">12.10</a>. <a href="#name-downgrade" class="internal xref">Downgrade</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-oauth-authorization-server-" class="internal xref">OAuth Authorization Server Metadata</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-oauth-dynamic-client-regist" class="internal xref">OAuth Dynamic Client Registration Metadata</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.3">
+                <p id="section-toc.1-1.13.2.3.1"><a href="#section-13.3" class="auto internal xref">13.3</a>.  <a href="#name-json-web-token-claims" class="internal xref">JSON Web Token Claims</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.4">
+                <p id="section-toc.1-1.13.2.4.1"><a href="#section-13.4" class="auto internal xref">13.4</a>.  <a href="#name-media-type" class="internal xref">Media Type</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.5">
+                <p id="section-toc.1-1.13.2.5.1"><a href="#section-13.5" class="auto internal xref">13.5</a>.  <a href="#name-xml-namespace" class="internal xref">XML Namespace</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.1">
+                <p id="section-toc.1-1.14.2.1.1"><a href="#section-14.1" class="auto internal xref">14.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.2">
+                <p id="section-toc.1-1.14.2.2.1"><a href="#section-14.2" class="auto internal xref">14.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-open-questions" class="internal xref">Open Questions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">Many enterprise single sign-on connections still use SAML 2.0 <span>[<a href="#OASIS.saml-core-2.0-os" class="cite xref">OASIS.saml-core-2.0-os</a>]</span>. Moving one to OpenID Connect <span>[<a href="#OpenID.Core" class="cite xref">OpenID.Core</a>]</span> currently requires an administrator at the identity provider to register a new client, an administrator at the application to enter the resulting credentials, and some out-of-band plan for making sure users are matched to the accounts they already have. Each step is manual and each is an opportunity for error, so migrations are postponed.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">A SAML connection already contains what is needed to do this automatically:<a href="#section-1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-3.1">
+          <p id="section-1-3.1.1">The service provider holds the identity provider's entity ID and signing certificate.<a href="#section-1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.2">
+          <p id="section-1-3.2.1">The identity provider holds the service provider's entity ID and Assertion Consumer Service URL.<a href="#section-1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.3">
+          <p id="section-1-3.3.1">Both sides agree on a name identifier for each user.<a href="#section-1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-4">This specification uses those three things. The service provider asks the identity provider to create an OpenID Connect client that replaces a named SAML service provider. The identity provider binds the new client to the service provider's registered web origin, obtains the administrator's approval, and returns the client configuration in a response signed with its SAML signing key, which the service provider verifies with the certificate it already has. ID Tokens issued to the new client carry the user's SAML name identifier in the <code>sub_id</code> claim so that the service provider can find the existing account.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">The client can be described in two ways: by reference, using a Client ID Metadata Document <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>, or by value, in which case the identity provider issues a client identifier and the service provider registers its public key when it collects the response. Either way the client authenticates with a key it already holds and no shared secret needs to be issued.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<div id="conventions-and-terminology">
+<section id="section-1.1">
+        <h3 id="name-conventions-and-terminology">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-conventions-and-terminology" class="section-name selfRef">Conventions and Terminology</a>
+        </h3>
+<p id="section-1.1-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-1.1-2">
+          <dt id="section-1.1-2.1">Identity Provider (IdP):</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.2">
+            <p id="section-1.1-2.2.1">A single party operating both a SAML 2.0 identity provider and an OpenID Provider (OP).<a href="#section-1.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.3">Service Provider (SP):</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.4">
+            <p id="section-1.1-2.4.1">The application. It is a SAML service provider before migration and an OpenID Connect Relying Party (RP) after it.<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.5">SAML Connection:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.6">
+            <p id="section-1.1-2.6.1">The SP's record of the IdP (entity ID, SSO URL, signing certificate) together with the IdP's record of the SP (entity ID, Assertion Consumer Service URL, name identifier format).<a href="#section-1.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.7">Migrated Client:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.8">
+            <p id="section-1.1-2.8.1">An OAuth client that the IdP has linked to a SAML service provider record as that service provider's replacement. <a href="#request" class="auto internal xref">Section 4</a> through <a href="#response" class="auto internal xref">Section 7</a> define one way to create a Migrated Client; <a href="#continuity" class="auto internal xref">Section 8</a> applies to every Migrated Client, however the link was established (<a href="#other-mechanisms" class="auto internal xref">Section 11</a>).<a href="#section-1.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="overview">
+<section id="section-2">
+      <h2 id="name-overview">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-overview" class="section-name selfRef">Overview</a>
+      </h2>
+<div class="alignLeft art-ascii-art art-text artwork" id="section-2-1">
+<pre>
+  SP Admin's                Service                     Identity
+   Browser                  Provider                    Provider
+      |                        |                            |
+      |  click "Migrate"       |                            |
+      |-----------------------&gt;|  (1) discovery             |
+      |                        |---------------------------&gt;|
+      |                        |  (2) push request          |
+      |                        |---------------------------&gt;|
+      |                        |      request_uri           |
+      |                        |&lt;---------------------------|
+      |  (3) request_uri       |                            |
+      |&lt;-----------------------|                            |
+      |----------------------------------------------------&gt;|
+      |                        |     (4) approval           |
+      |  (5) code, state, iss  |                            |
+      |&lt;----------------------------------------------------|
+      |-----------------------&gt;|  (6) code + code_verifier  |
+      |                        |---------------------------&gt;|
+      |                        |  (7) signed response       |
+      |                        |&lt;---------------------------|
+      |                        |  verify with SAML cert     |
+      |                        |  store as pending          |
+      |  (8) test, then activate                            |
+</pre><a href="#section-2-1" class="pilcrow">¶</a>
+</div>
+<ol start="1" type="1" class="normal type-1" id="section-2-2">
+<li id="section-2-2.1">
+          <p id="section-2-2.1.1">The SP locates the IdP's OpenID Provider and confirms the two are the same party (<a href="#discovery" class="auto internal xref">Section 3</a>).<a href="#section-2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.2">
+          <p id="section-2-2.2.1">The SP sends the migration request directly to the IdP, which validates it against its record of the SP and returns a <code>request_uri</code> (<a href="#request" class="auto internal xref">Section 4</a>).<a href="#section-2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.3">
+          <p id="section-2-2.3.1">The SP redirects the administrator to the IdP's migration endpoint with the <code>request_uri</code> (<a href="#processing" class="auto internal xref">Section 5</a>).<a href="#section-2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.4">
+          <p id="section-2-2.4.1">The IdP asks the administrator to approve. If the person at the SP is not an administrator at the IdP, the IdP can hold the request for one who is, and the SP collects the result later without the browser (<a href="#deferred" class="auto internal xref">Section 5.1</a>).<a href="#section-2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.5">
+          <p id="section-2-2.5.1">The IdP creates the Migrated Client and redirects back with a code.<a href="#section-2-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.6">
+          <p id="section-2-2.6.1">The SP redeems the code (<a href="#token-request" class="auto internal xref">Section 6</a>).<a href="#section-2-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.7">
+          <p id="section-2-2.7.1">The IdP returns the client configuration as a JWT signed with its SAML signing key (<a href="#response" class="auto internal xref">Section 7</a>).<a href="#section-2-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-2-2.8">
+          <p id="section-2-2.8.1">The SP tests and activates the new connection (<a href="#cutover" class="auto internal xref">Section 9</a>). On each user's first OpenID Connect sign-in, the SP links the account using <code>sub_id</code> (<a href="#continuity" class="auto internal xref">Section 8</a>).<a href="#section-2-2.8.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+</section>
+</div>
+<div id="discovery">
+<section id="section-3">
+      <h2 id="name-discovery">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-discovery" class="section-name selfRef">Discovery</a>
+      </h2>
+<p id="section-3-1">The SP needs to find the OpenID Provider operated by its SAML IdP, and to know that the two really are the same party. Each therefore names the other.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<div id="op-metadata">
+<section id="section-3.1">
+        <h3 id="name-openid-provider-metadata">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-openid-provider-metadata" class="section-name selfRef">OpenID Provider Metadata</a>
+        </h3>
+<p id="section-3.1-1">An IdP supporting this specification includes the following in its OpenID Provider metadata <span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span> <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>:<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.1-2">
+          <dt id="section-3.1-2.1">
+<code>saml_migration_request_endpoint</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.2">
+            <p id="section-3.1-2.2.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint to which the SP sends a migration request.<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.3">
+<code>saml_migration_endpoint</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.4">
+            <p id="section-3.1-2.4.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint to which the administrator's user agent is sent with the resulting <code>request_uri</code>.<a href="#section-3.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.5">
+<code>saml_migration_token_endpoint</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.6">
+            <p id="section-3.1-2.6.1"><span class="bcp14">REQUIRED</span>. URL of the endpoint at which a migration code is redeemed.<a href="#section-3.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.7">
+<code>saml_idp_entity_id</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.8">
+            <p id="section-3.1-2.8.1"><span class="bcp14">OPTIONAL</span>. The SAML entity ID of the identity provider operated by the same party as this issuer. An IdP that uses one SAML entity ID for all of the issuer's service providers <span class="bcp14">SHOULD</span> include it. An IdP that uses a different SAML entity ID for each service provider omits it.<a href="#section-3.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.9">
+<code>saml_migration_deferred_supported</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.10">
+            <p id="section-3.1-2.10.1"><span class="bcp14">OPTIONAL</span>. Boolean. <code>true</code> if the IdP can hold a migration request for an administrator's approval (<a href="#deferred" class="auto internal xref">Section 5.1</a>). Default is <code>false</code>.<a href="#section-3.1-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.11">
+<code>saml_migration_client_id_metadata_document_supported</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.12">
+            <p id="section-3.1-2.12.1"><span class="bcp14">OPTIONAL</span>. Boolean. <code>true</code> if a Client ID Metadata Document URL is accepted as the <code>client_id</code> of a migration request. Default is <code>false</code>. This is distinct from <code>client_id_metadata_document_supported</code>, which says such clients are accepted without prior arrangement at the authorization endpoint.<a href="#section-3.1-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<div class="lang-json sourcecode" id="section-3.1-3">
+<pre>
+{
+  "issuer": "https://idp.example/",
+  "saml_migration_request_endpoint": "https://idp.example/saml/migrate/request",
+  "saml_migration_endpoint": "https://idp.example/saml/migrate",
+  "saml_migration_token_endpoint": "https://idp.example/saml/migrate/token",
+  "saml_idp_entity_id": "https://idp.example/saml/metadata",
+  "saml_migration_deferred_supported": true,
+  "saml_migration_client_id_metadata_document_supported": true
+}
+</pre><a href="#section-3.1-3" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1-4">Many IdPs use a different SAML entity ID for each service provider while operating a single issuer for the tenant. No value in the OP metadata can describe them, so for these IdPs the entity ID is confirmed only by the migration response, which names the entity ID of the connection it was issued for (<a href="#response" class="auto internal xref">Section 7</a>).<a href="#section-3.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="saml-metadata">
+<section id="section-3.2">
+        <h3 id="name-saml-metadata-extension">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-saml-metadata-extension" class="section-name selfRef">SAML Metadata Extension</a>
+        </h3>
+<p id="section-3.2-1">The IdP's SAML metadata <span>[<a href="#OASIS.saml-metadata-2.0-os" class="cite xref">OASIS.saml-metadata-2.0-os</a>]</span> includes, in the <code>&lt;md:Extensions&gt;</code> element of its <code>&lt;md:EntityDescriptor&gt;</code>, an <code>&lt;mig:OpenIDProvider&gt;</code> element whose <code>issuer</code> attribute is the OpenID Provider issuer identifier. The namespace is <code>urn:ietf:params:xml:ns:saml-connection-migration</code>.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-3.2-2">
+<pre>
+&lt;md:EntityDescriptor entityID="https://idp.example/saml/metadata"&gt;
+  &lt;md:Extensions&gt;
+    &lt;mig:OpenIDProvider
+        xmlns:mig="urn:ietf:params:xml:ns:saml-connection-migration"
+        issuer="https://idp.example/"/&gt;
+  &lt;/md:Extensions&gt;
+  ...
+</pre><a href="#section-3.2-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="service-provider-processing">
+<section id="section-3.3">
+        <h3 id="name-service-provider-processing">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-service-provider-processing" class="section-name selfRef">Service Provider Processing</a>
+        </h3>
+<p id="section-3.3-1">The SP:<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.3-2">
+<li id="section-3.3-2.1">
+            <p id="section-3.3-2.1.1">Obtains the issuer from the IdP's SAML metadata if it has a metadata URL for the connection. Otherwise it obtains the issuer from the administrator.<a href="#section-3.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.3-2.2">
+            <p id="section-3.3-2.2.1">Retrieves the OP metadata for that issuer and validates it as required by <span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span>.<a href="#section-3.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.3-2.3">
+            <p id="section-3.3-2.3.1">If the metadata contains <code>saml_idp_entity_id</code>, <span class="bcp14">MUST</span> verify that it is identical to the IdP entity ID of the SAML connection being migrated, and <span class="bcp14">MUST NOT</span> continue if it is not. If the metadata does not contain it, the SP continues.<a href="#section-3.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-3.3-3">The issuer obtained in step 1 is a hint only, and the check in step 3 only catches a mistaken issuer early. It is the signature on the migration response, together with the <code>saml_idp_entity_id</code> claim inside it (<a href="#response-validation" class="auto internal xref">Section 7.1</a>), that establishes the relationship; the SAML metadata does not need to be signed.<a href="#section-3.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="request">
+<section id="section-4">
+      <h2 id="name-migration-request">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-migration-request" class="section-name selfRef">Migration Request</a>
+      </h2>
+<p id="section-4-1">The migration request does not travel through the browser. As with a pushed authorization request <span>[<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>, the SP sends it directly to the IdP and receives a reference, and only the reference is passed through the administrator's user agent. The client description is therefore not limited by URL length, cannot be altered by the user, and does not appear in browser history or logs.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">The SP makes a POST request to <code>saml_migration_request_endpoint</code> with a JSON object as the body (<code>Content-Type: application/json</code>) containing:<a href="#section-4-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-3">
+        <dt id="section-4-3.1">
+<code>saml_sp_entity_id</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-3.2">
+          <p id="section-4-3.2.1"><span class="bcp14">REQUIRED</span>. The SAML entity ID of the service provider whose connection is being migrated.<a href="#section-4-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-3.3">
+<code>redirect_uri</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-3.4">
+          <p id="section-4-3.4.1"><span class="bcp14">REQUIRED</span>. Where the user agent is sent after approval. This is an endpoint of the migration flow, not necessarily one of the client's OpenID Connect redirect URIs.<a href="#section-4-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-3.5">
+<code>state</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-3.6">
+          <p id="section-4-3.6.1"><span class="bcp14">REQUIRED</span>. An opaque value bound to the administrator's session at the SP.<a href="#section-4-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-3.7">
+<code>code_challenge</code>, <code>code_challenge_method</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-3.8">
+          <p id="section-4-3.8.1"><span class="bcp14">REQUIRED</span>. As defined in <span>[<a href="#RFC7636" class="cite xref">RFC7636</a>]</span>. <code>code_challenge_method</code> <span class="bcp14">MUST</span> be <code>S256</code>.<a href="#section-4-3.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-3.9">
+<code>completion_mode</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-3.10">
+          <p id="section-4-3.10.1"><span class="bcp14">OPTIONAL</span>. A space-separated list of values. The value <code>deferred</code> says the SP is able to collect the result of the migration later, by polling, if the IdP holds the request for an administrator (<a href="#deferred" class="auto internal xref">Section 5.1</a>). The IdP <span class="bcp14">MUST</span> ignore values it does not recognize.<a href="#section-4-3.10.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-4">and exactly one of:<a href="#section-4-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-5">
+        <dt id="section-4-5.1">
+<code>client_id</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.2">
+          <p id="section-4-5.2.1">A Client ID Metadata Document URL (<a href="#by-reference" class="auto internal xref">Section 4.1</a>).<a href="#section-4-5.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-5.3">
+<code>client_metadata</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.4">
+          <p id="section-4-5.4.1">A JSON object of client metadata as defined in <span>[<a href="#RFC7591" class="cite xref">RFC7591</a>]</span> (<a href="#by-value" class="auto internal xref">Section 4.2</a>).<a href="#section-4-5.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-6">A client described by reference that has a key also authenticates the request, by adding:<a href="#section-4-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-7">
+        <dt id="section-4-7.1">
+<code>client_assertion_type</code>, <code>client_assertion</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-7.2">
+          <p id="section-4-7.2.1">A client assertion as described in <a href="#client-assertion" class="auto internal xref">Section 4.1.1</a>. <span class="bcp14">REQUIRED</span> when <code>client_id</code> is present and the Client ID Metadata Document's <code>token_endpoint_auth_method</code> is <code>private_key_jwt</code>; <span class="bcp14">MUST NOT</span> be sent otherwise.<a href="#section-4-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-8">No other request is authenticated: an SP described by value has no credentials at the IdP, and what the IdP knows about it is the SAML service provider record (<a href="#request-authentication" class="auto internal xref">Section 12.2</a>).<a href="#section-4-8" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-4-9">
+<pre>
+POST /saml/migrate/request HTTP/1.1
+Host: idp.example
+Content-Type: application/json
+
+{
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "redirect_uri": "https://app.example/t/acme/migrate/callback",
+  "state": "af0ifjsldkj",
+  "code_challenge": "ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY",
+  "code_challenge_method": "S256",
+  "client_metadata": {
+    "client_name": "Acme on app.example",
+    "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+    "token_endpoint_auth_method": "private_key_jwt"
+  }
+}
+</pre><a href="#section-4-9" class="pilcrow">¶</a>
+</div>
+<div id="by-reference">
+<section id="section-4.1">
+        <h3 id="name-client-described-by-referen">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-client-described-by-referen" class="section-name selfRef">Client Described by Reference</a>
+        </h3>
+<p id="section-4.1-1">When <code>client_id</code> is present, the IdP retrieves the Client ID Metadata Document as described in <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>. In addition to the requirements there, the document <span class="bcp14">MUST</span> contain:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.1-2">
+          <dt id="section-4.1-2.1">
+<code>saml_sp_entity_id</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-2.2">
+            <p id="section-4.1-2.2.1">The SAML entity ID of the service provider this client replaces.<a href="#section-4.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-4.1-3">The IdP <span class="bcp14">MUST</span> reject the request unless the document's <code>saml_sp_entity_id</code> is identical to the <code>saml_sp_entity_id</code> of the request. This is the client's own statement, published at a URL it controls, that it is the successor of that service provider.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.1-4">
+<pre>
+{
+  "client_id": "https://app.example/t/acme/client-metadata",
+  "client_name": "Acme on app.example",
+  "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "private_key_jwt",
+  "jwks_uri": "https://app.example/client-jwks",
+  "saml_sp_entity_id": "https://app.example/t/acme"
+}
+</pre><a href="#section-4.1-4" class="pilcrow">¶</a>
+</div>
+<p id="section-4.1-5">No client secret is issued. The client authenticates with <code>private_key_jwt</code> <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span> or is a public client.<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+<div id="client-assertion">
+<section id="section-4.1.1">
+          <h4 id="name-authenticating-the-request">
+<a href="#section-4.1.1" class="section-number selfRef">4.1.1. </a><a href="#name-authenticating-the-request" class="section-name selfRef">Authenticating the Request</a>
+          </h4>
+<p id="section-4.1.1-1">Unlike a client described by value, a client described by reference that uses <code>private_key_jwt</code> has a credential the IdP can check before migration: the key in its Client ID Metadata Document. Such a client <span class="bcp14">MUST</span> authenticate the migration request and the code redemption request (<a href="#token-request" class="auto internal xref">Section 6</a>), as a confidential client does at a pushed authorization request endpoint (<span><a href="https://rfc-editor.org/rfc/rfc9126#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>).<a href="#section-4.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-2">In the migration request, which is a JSON object, <code>client_assertion_type</code> and <code>client_assertion</code> are members of that object. In the code redemption request they are form parameters, as in <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span>.<a href="#section-4.1.1-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.1.1-3">
+            <dt id="section-4.1.1-3.1">
+<code>client_assertion_type</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-4.1.1-3.2">
+              <p id="section-4.1.1-3.2.1"><code>urn:ietf:params:oauth:client-assertion-type:jwt-bearer</code>.<a href="#section-4.1.1-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.1.1-3.3">
+<code>client_assertion</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-4.1.1-3.4">
+              <p id="section-4.1.1-3.4.1">A JWT as defined for client authentication in <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span>, with <code>iss</code> and <code>sub</code> set to the Client ID Metadata Document URL and <code>aud</code> set to the IdP's issuer identifier. It contains <code>exp</code>, which <span class="bcp14">SHOULD</span> be no more than five minutes after the time of issue, and <code>jti</code>.<a href="#section-4.1.1-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-4.1.1-4">The IdP <span class="bcp14">MUST</span> verify the assertion with a key from the Client ID Metadata Document or its <code>jwks_uri</code>, and <span class="bcp14">MUST</span> verify that <code>iss</code> and <code>sub</code> are identical to the <code>client_id</code> of the request. It <span class="bcp14">SHOULD</span> reject an assertion whose <code>jti</code> it has already seen. Because the <code>client_id</code> URL and the <code>jwks_uri</code> have the origin of the Assertion Consumer Service URL (<a href="#request-validation" class="auto internal xref">Section 4.3</a>), a valid assertion shows that the request was sent by a party holding a key published at the SP's origin (<a href="#request-authentication" class="auto internal xref">Section 12.2</a>).<a href="#section-4.1.1-4" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-4.1.1-5">
+<pre>
+POST /saml/migrate/request HTTP/1.1
+Host: idp.example
+Content-Type: application/json
+
+{
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "redirect_uri": "https://app.example/t/acme/migrate/callback",
+  "state": "af0ifjsldkj",
+  "code_challenge": "ZrabVY7y1SRjmkwmN9vFGe0dSb69z7KTuUNXRulwbqY",
+  "code_challenge_method": "S256",
+  "client_id": "https://app.example/t/acme/client-metadata",
+  "client_assertion_type":
+    "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+  "client_assertion": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjYtMDEifQ..."
+}
+</pre><a href="#section-4.1.1-5" class="pilcrow">¶</a>
+</div>
+<p id="section-4.1.1-6">A public client described by reference has no key, and its requests are not authenticated.<a href="#section-4.1.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="by-value">
+<section id="section-4.2">
+        <h3 id="name-client-described-by-value">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-client-described-by-value" class="section-name selfRef">Client Described by Value</a>
+        </h3>
+<p id="section-4.2-1">When <code>client_metadata</code> is present, it <span class="bcp14">MUST</span> contain <code>redirect_uris</code> and <span class="bcp14">MAY</span> contain <code>client_name</code>, <code>token_endpoint_auth_method</code> and other <span>[<a href="#RFC7591" class="cite xref">RFC7591</a>]</span> metadata the IdP supports. The IdP assigns a <code>client_id</code>.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-2">The <span class="bcp14">RECOMMENDED</span> <code>token_endpoint_auth_method</code> is <code>private_key_jwt</code>. A client requesting it supplies its public key in one of two ways:<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.2-3.1">
+            <p id="section-4.2-3.1.1"><code>jwks_uri</code> in <code>client_metadata</code>, subject to the origin rule of <a href="#request-validation" class="auto internal xref">Section 4.3</a>;<a href="#section-4.2-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.2-3.2">
+            <p id="section-4.2-3.2.1">otherwise, it <span class="bcp14">MUST</span> send the key in the <code>jwks</code> parameter when redeeming the code (<a href="#token-request" class="auto internal xref">Section 6</a>). The IdP creates the client on approval with no key, so that nothing can authenticate as it until the code is redeemed.<a href="#section-4.2-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.2-4">Either way the key comes from a party that controls the SP's origin: it is fetched from there, or registered by whoever received the code there (<a href="#key-registration" class="auto internal xref">Section 12.7</a>). For that reason <code>client_metadata</code> <span class="bcp14">MUST NOT</span> contain <code>jwks</code>, and the IdP <span class="bcp14">MUST</span> reject a request in which it does: a key named in the request would be chosen by whoever sent the request, and the request is not authenticated.<a href="#section-4.2-4" class="pilcrow">¶</a></p>
+<p id="section-4.2-5">An IdP <span class="bcp14">MAY</span> also support <code>client_secret_basic</code> and <code>client_secret_post</code> for SPs that cannot sign client assertions, in which case it generates a <code>client_secret</code> and returns it in the response.<a href="#section-4.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="request-validation">
+<section id="section-4.3">
+        <h3 id="name-validating-the-request">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-validating-the-request" class="section-name selfRef">Validating the Request</a>
+        </h3>
+<p id="section-4.3-1">On receiving a migration request the IdP <span class="bcp14">MUST</span>:<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-4.3-2">
+<li id="section-4.3-2.1">
+            <p id="section-4.3-2.1.1">Find the SAML service provider record whose entity ID is <code>saml_sp_entity_id</code>.<a href="#section-4.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-4.3-2.2">
+            <p id="section-4.3-2.2.1">Verify that each of the following has the same origin (scheme, host and port) as the Assertion Consumer Service URL registered for the service provider (<a href="#origin-binding" class="auto internal xref">Section 12.1</a>):<a href="#section-4.3-2.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.3-2.2.2.1">
+                <p id="section-4.3-2.2.2.1.1"><code>redirect_uri</code>;<a href="#section-4.3-2.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-4.3-2.2.2.2">
+                <p id="section-4.3-2.2.2.2.1">every entry in the client's <code>redirect_uris</code>;<a href="#section-4.3-2.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-4.3-2.2.2.3">
+                <p id="section-4.3-2.2.2.3.1">the <code>client_id</code> URL, if the client is described by reference;<a href="#section-4.3-2.2.2.3.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-4.3-2.2.2.4">
+                <p id="section-4.3-2.2.2.4.1">the client's <code>jwks_uri</code>, if it has one.<a href="#section-4.3-2.2.2.4.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+</li>
+          <li id="section-4.3-2.3">
+            <p id="section-4.3-2.3.1">For a client described by reference, perform the checks in <a href="#by-reference" class="auto internal xref">Section 4.1</a>. For a client described by value, verify that <code>client_metadata</code> does not contain <code>jwks</code> (<a href="#by-value" class="auto internal xref">Section 4.2</a>).<a href="#section-4.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-4.3-2.4">
+            <p id="section-4.3-2.4.1">For a client described by reference whose <code>token_endpoint_auth_method</code> is <code>private_key_jwt</code>, verify the client assertion (<a href="#client-assertion" class="auto internal xref">Section 4.1.1</a>). For any other client, verify that the request contains no client assertion.<a href="#section-4.3-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-4.3-3">The origin check of step 2 comes before any key is used, so that the assertion is only ever verified with a key fetched from the SP's origin.<a href="#section-4.3-3" class="pilcrow">¶</a></p>
+<p id="section-4.3-4">If the client assertion is missing or invalid, the IdP responds with HTTP status 401 and the <code>invalid_client</code> error code. If any other check fails, or the request is malformed, the IdP responds with HTTP status 400 and a JSON error as in <span><a href="https://rfc-editor.org/rfc/rfc9126#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>, using the <code>invalid_request</code> error code. The error is returned to the SP, which reports it to its administrator; nothing has been shown to a user at the IdP.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+<p id="section-4.3-5">Otherwise the IdP stores the request and responds with HTTP status 201 and a JSON object containing:<a href="#section-4.3-5" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.3-6">
+          <dt id="section-4.3-6.1">
+<code>request_uri</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.3-6.2">
+            <p id="section-4.3-6.2.1"><span class="bcp14">REQUIRED</span>. A reference to the stored request, for use at <code>saml_migration_endpoint</code>. It <span class="bcp14">MUST</span> contain a value that cannot be guessed, as required of the <code>request_uri</code> in <span><a href="https://rfc-editor.org/rfc/rfc9126#section-2.2" class="relref">Section 2.2</a> of [<a href="#RFC9126" class="cite xref">RFC9126</a>]</span>.<a href="#section-4.3-6.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.3-6.3">
+<code>expires_in</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.3-6.4">
+            <p id="section-4.3-6.4.1"><span class="bcp14">REQUIRED</span>. The lifetime of the <code>request_uri</code> in seconds. It needs to be long enough for the administrator to sign in at the IdP, and <span class="bcp14">SHOULD NOT</span> exceed ten minutes.<a href="#section-4.3-6.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<div class="alignLeft art-text artwork" id="section-4.3-7">
+<pre>
+HTTP/1.1 201 Created
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "request_uri": "urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c",
+  "expires_in": 300
+}
+</pre><a href="#section-4.3-7" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="processing">
+<section id="section-5">
+      <h2 id="name-identity-provider-processin">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-identity-provider-processin" class="section-name selfRef">Identity Provider Processing</a>
+      </h2>
+<p id="section-5-1">The SP sends the administrator's user agent to <code>saml_migration_endpoint</code> with a single query parameter:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-2">
+        <dt id="section-5-2.1">
+<code>request_uri</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.2">
+          <p id="section-5-2.2.1"><span class="bcp14">REQUIRED</span>. The value returned from <code>saml_migration_request_endpoint</code>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div class="alignLeft art-text artwork" id="section-5-3">
+<pre>
+GET /saml/migrate?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3A
+  6esc_11ACC5bwc014ltc14eY22c HTTP/1.1
+Host: idp.example
+</pre><a href="#section-5-3" class="pilcrow">¶</a>
+</div>
+<p id="section-5-4">The IdP <span class="bcp14">MUST</span> ignore any other parameter: everything about the request is taken from what the SP sent directly. If the <code>request_uri</code> is unknown, expired or already used, the IdP <span class="bcp14">MUST</span> display an error and <span class="bcp14">MUST NOT</span> redirect anywhere. The IdP authenticates the user. A <code>request_uri</code> leads to at most one approval, immediate or deferred, and the IdP <span class="bcp14">MUST NOT</span> accept it again after the user has been redirected to <code>redirect_uri</code>.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<p id="section-5-5">The IdP then determines whether the user is authorized to administer that service provider. If not, it <span class="bcp14">MUST NOT</span> ask the user for approval: it either displays an error without redirecting, or defers the request for an administrator as described in <a href="#deferred" class="auto internal xref">Section 5.1</a>.<a href="#section-5-5" class="pilcrow">¶</a></p>
+<p id="section-5-6">For an authorized user, the IdP shows the administrator the service provider being replaced and the client that will be created, and asks for approval. On approval the IdP creates the Migrated Client, records its link to the service provider, and redirects to <code>redirect_uri</code> with:<a href="#section-5-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-7">
+        <dt id="section-5-7.1">
+<code>code</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.2">
+          <p id="section-5-7.2.1">A single-use code with a short lifetime (<span class="bcp14">RECOMMENDED</span>: no more than five minutes).<a href="#section-5-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-7.3">
+<code>state</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.4">
+          <p id="section-5-7.4.1">The value from the request.<a href="#section-5-7.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-7.5">
+<code>iss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-7.6">
+          <p id="section-5-7.6.1">The issuer identifier, as in <span>[<a href="#RFC9207" class="cite xref">RFC9207</a>]</span>.<a href="#section-5-7.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-5-8">If the administrator declines, the IdP redirects with <code>error=access_denied</code>, <code>state</code> and <code>iss</code>.<a href="#section-5-8" class="pilcrow">¶</a></p>
+<p id="section-5-9">If the service provider has been migrated before, the IdP <span class="bcp14">SHOULD</span> replace the previous Migrated Client rather than accumulate clients, and <span class="bcp14">SHOULD</span> tell the administrator it is doing so.<a href="#section-5-9" class="pilcrow">¶</a></p>
+<p id="section-5-10">The IdP <span class="bcp14">MUST NOT</span> disable the SAML service provider as a consequence of migration. Removing it is a separate, later decision by the administrator (<a href="#cutover" class="auto internal xref">Section 9</a>).<a href="#section-5-10" class="pilcrow">¶</a></p>
+<div id="deferred">
+<section id="section-5.1">
+        <h3 id="name-deferred-approval">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-deferred-approval" class="section-name selfRef">Deferred Approval</a>
+        </h3>
+<p id="section-5.1-1">The person who administers the application at the SP is often not an administrator at the IdP. An IdP <span class="bcp14">MAY</span> accept a migration request presented by such a user and hold it for one of its own administrators. The SP then learns the outcome by polling the endpoint at which it redeems the code, in the manner of a deferred token response <span>[<a href="#I-D.ietf-oauth-deferred-token-response" class="cite xref">I-D.ietf-oauth-deferred-token-response</a>]</span>: the administrator of the SP does not need to return to the IdP.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">An IdP defers a request only if all of the following are true:<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-3.1">
+            <p id="section-5.1-3.1.1">the request's <code>completion_mode</code> contains <code>deferred</code>;<a href="#section-5.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.2">
+            <p id="section-5.1-3.2.1">the client authenticates with <code>private_key_jwt</code>, so that the SP can prove it is the party collecting the result (<a href="#sec-deferred" class="auto internal xref">Section 12.4</a>);<a href="#section-5.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.3">
+            <p id="section-5.1-3.3.1">the user presenting the <code>request_uri</code> is not authorized to administer the service provider.<a href="#section-5.1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-4">The IdP tells the user that the request will wait for an administrator, and redirects to <code>redirect_uri</code> with <code>code</code>, <code>state</code> and <code>iss</code> exactly as it would after an approval. No Migrated Client has been created.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">When the SP redeems the code (<a href="#token-request" class="auto internal xref">Section 6</a>), the IdP validates the request as usual, including any <code>jwks</code> parameter, which it keeps with the request. Instead of a migration response it returns HTTP status 400 with a JSON object containing:<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5.1-6">
+          <dt id="section-5.1-6.1">
+<code>error</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-6.2">
+            <p id="section-5.1-6.2.1"><span class="bcp14">REQUIRED</span>. <code>authorization_pending</code>, as defined in <span>[<a href="#RFC8628" class="cite xref">RFC8628</a>]</span>.<a href="#section-5.1-6.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-6.3">
+<code>deferral_code</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-6.4">
+            <p id="section-5.1-6.4.1"><span class="bcp14">REQUIRED</span>. A value that represents the pending request, with at least 128 bits of entropy.<a href="#section-5.1-6.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-6.5">
+<code>expires_in</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-6.6">
+            <p id="section-5.1-6.6.1"><span class="bcp14">REQUIRED</span>. The lifetime of the <code>deferral_code</code> in seconds (for example, seven days).<a href="#section-5.1-6.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-6.7">
+<code>interval</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-6.8">
+            <p id="section-5.1-6.8.1"><span class="bcp14">REQUIRED</span>. The minimum number of seconds the SP waits between polling requests.<a href="#section-5.1-6.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-6.9">
+<code>client_id</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-6.10">
+            <p id="section-5.1-6.10.1">The client identifier the IdP has reserved for the client. <span class="bcp14">REQUIRED</span> for a client described by value. Nothing can use this identifier until the migration is approved.<a href="#section-5.1-6.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<div class="alignLeft art-text artwork" id="section-5.1-7">
+<pre>
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "error": "authorization_pending",
+  "deferral_code": "LRGidcSAeVs_xYpEDt5pNx0A0TBr7qPHbh_Se6pfdf4",
+  "expires_in": 604800,
+  "interval": 300,
+  "client_id": "client_9de4b7aca192eec2"
+}
+</pre><a href="#section-5.1-7" class="pilcrow">¶</a>
+</div>
+<p id="section-5.1-8">Only now does the IdP present the request to users who are authorized to administer the service provider. It shows who presented the request, the service provider being replaced and the client that would be created, and the administrator approves or declines. A request whose code was never redeemed is never shown.<a href="#section-5.1-8" class="pilcrow">¶</a></p>
+<div id="polling">
+<section id="section-5.1.1">
+          <h4 id="name-polling">
+<a href="#section-5.1.1" class="section-number selfRef">5.1.1. </a><a href="#name-polling" class="section-name selfRef">Polling</a>
+          </h4>
+<p id="section-5.1.1-1">The SP polls by making a POST request to <code>saml_migration_token_endpoint</code> with <code>application/x-www-form-urlencoded</code> parameters:<a href="#section-5.1.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5.1.1-2">
+            <dt id="section-5.1.1-2.1">
+<code>deferral_code</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-5.1.1-2.2">
+              <p id="section-5.1.1-2.2.1"><span class="bcp14">REQUIRED</span>. The value from the deferred response.<a href="#section-5.1.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-5.1.1-2.3">
+<code>client_assertion_type</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-5.1.1-2.4">
+              <p id="section-5.1.1-2.4.1"><span class="bcp14">REQUIRED</span>. <code>urn:ietf:params:oauth:client-assertion-type:jwt-bearer</code>.<a href="#section-5.1.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-5.1.1-2.5">
+<code>client_assertion</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-5.1.1-2.6">
+              <p id="section-5.1.1-2.6.1"><span class="bcp14">REQUIRED</span>. A JWT as defined for client authentication in <span>[<a href="#RFC7523" class="cite xref">RFC7523</a>]</span>, with <code>iss</code> and <code>sub</code> set to the client identifier (the Client ID Metadata Document URL, or the <code>client_id</code> of the deferred response) and <code>aud</code> set to the IdP's issuer identifier. It is signed with a key of the client: one in the Client ID Metadata Document or its <code>jwks_uri</code>, in the <code>jwks_uri</code> of the request, or in the <code>jwks</code> sent when the code was redeemed.<a href="#section-5.1.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-5.1.1-3">The IdP <span class="bcp14">MUST</span> verify the assertion against the keys of the client the <code>deferral_code</code> belongs to, and <span class="bcp14">MUST</span> reject the request with <code>invalid_client</code> if it fails. It then responds:<a href="#section-5.1.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1.1-4.1">
+              <p id="section-5.1.1-4.1.1">If no decision has been made, with <code>authorization_pending</code>. <code>deferral_code</code>, <code>expires_in</code> and <code>interval</code> are not repeated.<a href="#section-5.1.1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-5.1.1-4.2">
+              <p id="section-5.1.1-4.2.1">If the SP is polling faster than <code>interval</code>, with <code>slow_down</code>, as defined in <span>[<a href="#RFC8628" class="cite xref">RFC8628</a>]</span>. The SP <span class="bcp14">MUST</span> then increase its interval by at least five seconds.<a href="#section-5.1.1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-5.1.1-4.3">
+              <p id="section-5.1.1-4.3.1">If an administrator declined, with <code>access_denied</code>. The <code>deferral_code</code> is no longer valid.<a href="#section-5.1.1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-5.1.1-4.4">
+              <p id="section-5.1.1-4.4.1">If the <code>deferral_code</code> has expired, with <code>expired_token</code>.<a href="#section-5.1.1-4.4.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-5.1.1-4.5">
+              <p id="section-5.1.1-4.5.1">If an administrator approved, by repeating the checks of <a href="#request-validation" class="auto internal xref">Section 4.3</a> against its current record of the service provider. If they fail it responds with <code>invalid_grant</code>. Otherwise it creates the Migrated Client, records its link to the service provider, invalidates the <code>deferral_code</code>, and returns the migration response of <a href="#response" class="auto internal xref">Section 7</a>.<a href="#section-5.1.1-4.5.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-5.1.1-5">The Migrated Client is created when the response is returned, not when the administrator approves, so that an approval nobody collects changes nothing at the IdP.<a href="#section-5.1.1-5" class="pilcrow">¶</a></p>
+<p id="section-5.1.1-6">An SP that receives <code>authorization_pending</code> leaves the SAML connection as it is, stores the <code>deferral_code</code> with the connection, and tells its administrator that the IdP's administrator needs to approve. It <span class="bcp14">MUST NOT</span> poll more often than <code>interval</code>. When it receives the migration response it validates it as in <a href="#response-validation" class="auto internal xref">Section 7.1</a> and continues as for an immediate approval.<a href="#section-5.1.1-6" class="pilcrow">¶</a></p>
+<p id="section-5.1.1-7">An SP <span class="bcp14">MUST NOT</span> send <code>completion_mode</code> with <code>deferred</code> unless it is able to poll. If a request cannot be deferred, the IdP displays an error to a user who is not authorized, as described in <a href="#processing" class="auto internal xref">Section 5</a>.<a href="#section-5.1.1-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="token-request">
+<section id="section-6">
+      <h2 id="name-redeeming-the-code">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-redeeming-the-code" class="section-name selfRef">Redeeming the Code</a>
+      </h2>
+<p id="section-6-1">The SP <span class="bcp14">MUST</span> verify <code>state</code> and <span class="bcp14">MUST</span> verify that <code>iss</code> is the issuer it sent the request to. It then makes a POST request to <code>saml_migration_token_endpoint</code> with <code>application/x-www-form-urlencoded</code> parameters:<a href="#section-6-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-6-2">
+        <dt id="section-6-2.1">
+<code>code</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-6-2.2">
+          <p id="section-6-2.2.1"><span class="bcp14">REQUIRED</span>. The code received.<a href="#section-6-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-2.3">
+<code>code_verifier</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-6-2.4">
+          <p id="section-6-2.4.1"><span class="bcp14">REQUIRED</span>. The PKCE verifier <span>[<a href="#RFC7636" class="cite xref">RFC7636</a>]</span>.<a href="#section-6-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-2.5">
+<code>redirect_uri</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-6-2.6">
+          <p id="section-6-2.6.1"><span class="bcp14">REQUIRED</span>. Identical to the value in the migration request.<a href="#section-6-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-2.7">
+<code>jwks</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-6-2.8">
+          <p id="section-6-2.8.1">A JWK Set containing the client's public key or keys. <span class="bcp14">REQUIRED</span> when the Migrated Client was described by value, uses <code>private_key_jwt</code> and has no <code>jwks_uri</code> (<a href="#by-value" class="auto internal xref">Section 4.2</a>); <span class="bcp14">MUST NOT</span> be sent otherwise. The IdP <span class="bcp14">MUST</span> reject a set that contains private key parameters.<a href="#section-6-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-2.9">
+<code>client_assertion_type</code>, <code>client_assertion</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-6-2.10">
+          <p id="section-6-2.10.1">A client assertion as described in <a href="#client-assertion" class="auto internal xref">Section 4.1.1</a>. <span class="bcp14">REQUIRED</span> when the migration request was authenticated; <span class="bcp14">MUST NOT</span> be sent otherwise. The IdP <span class="bcp14">MUST</span> verify it against the keys of the client the code was issued for, and <span class="bcp14">MUST</span> reject the request with <code>invalid_client</code> if it is missing or invalid.<a href="#section-6-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-6-3">For any other client the request carries no client authentication: a client described by value has no credentials until this exchange completes. The code is bound to the requester by PKCE, which is also what ensures that only the party that started the migration can register a key for the client. A client that authenticates still sends <code>code_verifier</code>.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-6-4">
+<pre>
+POST /saml/migrate/token HTTP/1.1
+Host: idp.example
+Content-Type: application/x-www-form-urlencoded
+
+code=95d41e6752d6...&amp;code_verifier=dBjftJeZ4CVP...
+&amp;redirect_uri=https%3A%2F%2Fapp.example%2Ft%2Facme%2Fmigrate%2Fcallback
+&amp;jwks=%7B%22keys%22%3A%5B%7B%22kty%22%3A%22EC%22%2C%22crv%22%3A%22P-256%22...
+</pre><a href="#section-6-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6-5">If the request was deferred, the response is the one described in <a href="#deferred" class="auto internal xref">Section 5.1</a>.<a href="#section-6-5" class="pilcrow">¶</a></p>
+<p id="section-6-6">The IdP <span class="bcp14">MUST</span> invalidate the code on first use, whether or not the request succeeds. Errors are returned as in <span><a href="https://rfc-editor.org/rfc/rfc6749#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, using <code>invalid_grant</code> for an unknown, expired or used code, a <code>redirect_uri</code> mismatch, or a failed PKCE check, and <code>invalid_client</code> for a missing or invalid client assertion.<a href="#section-6-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="response">
+<section id="section-7">
+      <h2 id="name-migration-response">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-migration-response" class="section-name selfRef">Migration Response</a>
+      </h2>
+<p id="section-7-1">A successful response has media type <code>application/jwt</code> and is a JWT <span>[<a href="#RFC7519" class="cite xref">RFC7519</a>]</span> signed <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span> with <strong>the private key the IdP uses to sign SAML assertions for this service provider</strong>.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">The JOSE header contains:<a href="#section-7-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7-3">
+        <dt id="section-7-3.1">
+<code>typ</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-3.2">
+          <p id="section-7-3.2.1"><span class="bcp14">REQUIRED</span>. <code>saml-migration-response+jwt</code>.<a href="#section-7-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-3.3">
+<code>alg</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-3.4">
+          <p id="section-7-3.4.1"><span class="bcp14">REQUIRED</span>. An asymmetric algorithm compatible with the SAML signing key. <code>none</code> <span class="bcp14">MUST NOT</span> be used.<a href="#section-7-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-3.5">
+<code>x5t#S256</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-3.6">
+          <p id="section-7-3.6.1"><span class="bcp14">RECOMMENDED</span>. Thumbprint of the SAML signing certificate, to let an SP that holds several certificates for the IdP select one.<a href="#section-7-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-7-4">The claims are:<a href="#section-7-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7-5">
+        <dt id="section-7-5.1">
+<code>iss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.2">
+          <p id="section-7-5.2.1"><span class="bcp14">REQUIRED</span>. The OpenID Provider issuer identifier.<a href="#section-7-5.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.3">
+<code>aud</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.4">
+          <p id="section-7-5.4.1"><span class="bcp14">REQUIRED</span>. The service provider's SAML entity ID.<a href="#section-7-5.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.5">
+<code>iat</code>, <code>exp</code>, <code>jti</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.6">
+          <p id="section-7-5.6.1"><span class="bcp14">REQUIRED</span>. <code>exp</code> <span class="bcp14">SHOULD</span> be no more than five minutes after <code>iat</code>.<a href="#section-7-5.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.7">
+<code>saml_idp_entity_id</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.8">
+          <p id="section-7-5.8.1"><span class="bcp14">REQUIRED</span>. The entity ID the IdP uses as the issuer of SAML assertions to this service provider. This is the value for this connection, whether or not the OP metadata contains <code>saml_idp_entity_id</code>.<a href="#section-7-5.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.9">
+<code>saml_sp_entity_id</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.10">
+          <p id="section-7-5.10.1"><span class="bcp14">REQUIRED</span>. The service provider's SAML entity ID.<a href="#section-7-5.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.11">
+<code>client_id</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.12">
+          <p id="section-7-5.12.1"><span class="bcp14">REQUIRED</span>. The client identifier of the Migrated Client. For a client described by reference this is the Client ID Metadata Document URL.<a href="#section-7-5.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.13">
+<code>token_endpoint_auth_method</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.14">
+          <p id="section-7-5.14.1"><span class="bcp14">REQUIRED</span>. The authentication method registered for the client.<a href="#section-7-5.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.15">
+<code>redirect_uris</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.16">
+          <p id="section-7-5.16.1"><span class="bcp14">REQUIRED</span>. The redirect URIs registered for the client.<a href="#section-7-5.16.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.17">
+<code>jwks</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.18">
+          <p id="section-7-5.18.1">The JWK Set registered for the client. <span class="bcp14">REQUIRED</span> when the key was sent in the code redemption request.<a href="#section-7-5.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-5.19">
+<code>client_secret</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-7-5.20">
+          <p id="section-7-5.20.1">The client secret. Present only for a client described by value that requested a secret-based authentication method.<a href="#section-7-5.20.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div class="lang-json sourcecode" id="section-7-6">
+<pre>
+{
+  "typ": "saml-migration-response+jwt",
+  "alg": "RS256",
+  "x5t#S256": "qTFJ__AtCn218lOsSKRy-8oImCA_EbQ3YZbTXKs39ZU"
+}
+.
+{
+  "iss": "https://idp.example/",
+  "aud": "https://app.example/t/acme",
+  "iat": 1796917577,
+  "exp": 1796917877,
+  "jti": "974a14202542cdeab3084c1b7b3363d0",
+  "saml_idp_entity_id": "https://idp.example/saml/metadata",
+  "saml_sp_entity_id": "https://app.example/t/acme",
+  "client_id": "client_9de4b7aca192eec2",
+  "token_endpoint_auth_method": "private_key_jwt",
+  "redirect_uris": ["https://app.example/t/acme/oidc/callback"],
+  "jwks": {
+    "keys": [{
+      "kty": "EC", "crv": "P-256", "kid": "19yPJqwSMvk",
+      "x": "dyFlNSr_8aFQUfEwqhGuWTekAyIn1wXbmTNxuNAUuAg",
+      "y": "zee2V-DTNCwhfBgeESKbDCN6pdb-FzQ7zcLYsnW1LfU"
+    }]
+  }
+}
+</pre><a href="#section-7-6" class="pilcrow">¶</a>
+</div>
+<div id="response-validation">
+<section id="section-7.1">
+        <h3 id="name-validating-the-response">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-validating-the-response" class="section-name selfRef">Validating the Response</a>
+        </h3>
+<p id="section-7.1-1">The SP <span class="bcp14">MUST</span>:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-7.1-2">
+<li id="section-7.1-2.1">
+            <p id="section-7.1-2.1.1">Verify the <code>typ</code> header and reject <code>alg</code> values it does not expect, following <span>[<a href="#RFC8725" class="cite xref">RFC8725</a>]</span>.<a href="#section-7.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.1-2.2">
+            <p id="section-7.1-2.2.1">Verify the signature using the IdP signing certificate <strong>stored in the SAML connection being migrated</strong>. Keys obtained any other way, including from the OP's <code>jwks_uri</code>, <span class="bcp14">MUST NOT</span> be used.<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.1-2.3">
+            <p id="section-7.1-2.3.1">Verify that <code>iss</code> is the issuer the request was sent to, that <code>saml_idp_entity_id</code> is the connection's IdP entity ID, and that <code>aud</code> is its own SAML entity ID for this connection.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.1-2.4">
+            <p id="section-7.1-2.4.1">Verify <code>exp</code>.<a href="#section-7.1-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.1-2.5">
+            <p id="section-7.1-2.5.1">For a client described by reference, verify that <code>client_id</code> is the URL it sent and that no <code>client_secret</code> is present. For a response collected by polling (<a href="#polling" class="auto internal xref">Section 5.1.1</a>), verify that <code>client_id</code> is the one in the deferred response.<a href="#section-7.1-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.1-2.6">
+            <p id="section-7.1-2.6.1">If it sent <code>jwks</code>, verify that <code>token_endpoint_auth_method</code> is <code>private_key_jwt</code>, that the <code>jwks</code> claim contains the key it sent, and that no <code>client_secret</code> is present.<a href="#section-7.1-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-7.1-3">Step 2 is what makes the migration safe: the party that configures the OpenID Connect connection is proven to hold the key the SP already accepts SAML assertions from. An SP that trusts SAML certificates only until their expiry or subject to other policy applies the same policy here.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.1-4">When the client authenticates with <code>private_key_jwt</code>, by either description, the response contains nothing confidential. A response carrying a <code>client_secret</code> is protected only by TLS; it is not additionally encrypted. This is one reason <code>private_key_jwt</code> is <span class="bcp14">RECOMMENDED</span>.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="continuity">
+<section id="section-8">
+      <h2 id="name-identity-continuity">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-identity-continuity" class="section-name selfRef">Identity Continuity</a>
+      </h2>
+<p id="section-8-1">Accounts at the SP are keyed by the SAML name identifier; OpenID Connect identifies the user by <code>iss</code> and <code>sub</code>. To connect them, the IdP includes the <code>sub_id</code> claim in the Subject Identifier Format <code>saml-nameid</code>, as defined in <span>[<a href="#I-D.ietf-oauth-identity-assertion-authz-grant" class="cite xref">I-D.ietf-oauth-identity-assertion-authz-grant</a>]</span> and <span>[<a href="#RFC9493" class="cite xref">RFC9493</a>]</span>, in every ID Token issued to a Migrated Client:<a href="#section-8-1" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-8-2">
+<pre>
+{
+  "iss": "https://idp.example/",
+  "sub": "28140f3042fbb1cf8d0ea95e29354ab5",
+  "aud": "client_ef023619b10beb71",
+  "sub_id": {
+    "format": "saml-nameid",
+    "issuer": "https://idp.example/saml/metadata",
+    "nameid": "alice@acme.example",
+    "nameid_format":
+      "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+  }
+}
+</pre><a href="#section-8-2" class="pilcrow">¶</a>
+</div>
+<p id="section-8-3">The <code>nameid</code>, <code>nameid_format</code> and, where used, <code>name_qualifier</code>, <code>sp_name_qualifier</code> and <code>sp_provided_id</code> members <span class="bcp14">MUST</span> be exactly what the IdP would place in a SAML assertion for that user to the linked service provider at that moment. This holds for pairwise and persistent identifiers too: the value is the one for that service provider. The IdP <span class="bcp14">MUST NOT</span> include a <code>saml-nameid</code> <code>sub_id</code> derived from one service provider in tokens for a client linked to another.<a href="#section-8-3" class="pilcrow">¶</a></p>
+<p id="section-8-4">A transient name identifier (<code>urn:oasis:names:tc:SAML:2.0:nameid-format:transient</code>) identifies a session, not an account, so there is nothing to link. The IdP <span class="bcp14">MUST NOT</span> send a <code>saml-nameid</code> <code>sub_id</code> for a service provider that uses the transient format, and the SP <span class="bcp14">MUST NOT</span> link an account using a <code>sub_id</code> whose <code>nameid_format</code> is transient. An SP that receives transient name identifiers finds its accounts by an attribute, and continuity for it depends on the IdP releasing the equivalent claim.<a href="#section-8-4" class="pilcrow">¶</a></p>
+<p id="section-8-5">The IdP <span class="bcp14">SHOULD</span> also include it in Identity Assertion JWT Authorization Grants whose audience can be associated with the Migrated Client.<a href="#section-8-5" class="pilcrow">¶</a></p>
+<p id="section-8-6">When the SP receives an ID Token over an OpenID Connect connection that it has recorded as replacing a SAML connection, it:<a href="#section-8-6" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-8-7">
+<li id="section-8-7.1">
+          <p id="section-8-7.1.1">Looks for an account keyed by <code>iss</code> and <code>sub</code>. If found, it is used.<a href="#section-8-7.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-8-7.2">
+          <p id="section-8-7.2.1">Otherwise, if <code>sub_id</code> is present, has format <code>saml-nameid</code>, has an <code>issuer</code> identical to the IdP entity ID of the SAML connection that was replaced, and (when the connection fixes one) a matching <code>nameid_format</code>, the SP looks for an account keyed by <code>nameid</code> within that connection. If found, it records <code>iss</code> and <code>sub</code> on that account and uses it.<a href="#section-8-7.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-8-7.3">
+          <p id="section-8-7.3.1">Otherwise applies its normal policy for unknown users.<a href="#section-8-7.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+<p id="section-8-8">An IdP <span class="bcp14">MAY</span> issue to a Migrated Client a <code>sub</code> that is itself the name identifier, for example where that identifier is persistent and specific to the service provider. Such an IdP still sends <code>sub_id</code>, and the SP still links through step 2: the SP <span class="bcp14">MUST NOT</span> find an account by comparing <code>sub</code> alone with stored name identifiers, because <code>sub</code> carries neither the format nor the SAML issuer that says which name identifier it is. Once step 2 has recorded <code>iss</code> and <code>sub</code>, later sign-ins are resolved by step 1 whatever the value of <code>sub</code>.<a href="#section-8-8" class="pilcrow">¶</a></p>
+<p id="section-8-9">The SP <span class="bcp14">MUST</span> ignore a <code>sub_id</code> whose <code>issuer</code> is anything else, and <span class="bcp14">MUST NOT</span> use this procedure on a connection that it has not recorded as replacing a SAML connection. It records that replacement only after validating a migration response (<a href="#response-validation" class="auto internal xref">Section 7.1</a>) or meeting the requirement of <a href="#other-mechanisms" class="auto internal xref">Section 11</a>. The SP <span class="bcp14">SHOULD</span> retain the name identifier on the account so that reverting to SAML (<a href="#cutover" class="auto internal xref">Section 9</a>) finds the same account.<a href="#section-8-9" class="pilcrow">¶</a></p>
+<p id="section-8-10">Attribute mappings and group claims are out of scope; an SP that depends on SAML attributes needs the IdP to release equivalent claims.<a href="#section-8-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="cutover">
+<section id="section-9">
+      <h2 id="name-cutover-and-rollback">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-cutover-and-rollback" class="section-name selfRef">Cutover and Rollback</a>
+      </h2>
+<p id="section-9-1">This specification deliberately separates creating the OpenID Connect connection from using it. The SP <span class="bcp14">SHOULD</span>:<a href="#section-9-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9-2.1">
+          <p id="section-9-2.1.1">store the result of a migration as a pending connection alongside the working SAML connection;<a href="#section-9-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-9-2.2">
+          <p id="section-9-2.2.1">let the administrator complete a sign-in over the pending connection that reports which existing account it would resolve to, without changing any account;<a href="#section-9-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-9-2.3">
+          <p id="section-9-2.3.1">switch sign-in to OpenID Connect only on an explicit action by the administrator;<a href="#section-9-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-9-2.4">
+          <p id="section-9-2.4.1">retain the SAML connection so it can be restored without contacting the IdP.<a href="#section-9-2.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-9-3">Because the IdP keeps the SAML service provider enabled, rollback is purely a decision at the SP. The IdP administrator removes the service provider once the SP no longer needs it.<a href="#section-9-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="idp-initiated">
+<section id="section-10">
+      <h2 id="name-starting-at-the-identity-pr">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-starting-at-the-identity-pr" class="section-name selfRef">Starting at the Identity Provider</a>
+      </h2>
+<p id="section-10-1">An IdP may offer its own administrators a "migrate" action on a service provider. Since the IdP cannot know the SP's endpoints, an SP that supports this publishes, in its SAML metadata <code>&lt;md:Extensions&gt;</code>, an element<a href="#section-10-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-10-2">
+<pre>
+&lt;mig:MigrationInitiation
+    xmlns:mig="urn:ietf:params:xml:ns:saml-connection-migration"
+    Location="https://app.example/t/acme/migrate"/&gt;
+</pre><a href="#section-10-2" class="pilcrow">¶</a>
+</div>
+<p id="section-10-3">The IdP redirects the administrator to <code>Location</code> with an <code>iss</code> parameter. The SP authenticates the user as an administrator of the connection, treats <code>iss</code> as the hint of <a href="#discovery" class="auto internal xref">Section 3</a>, and begins the flow of <a href="#request" class="auto internal xref">Section 4</a>. Nothing in this redirect is trusted; it only saves a click. <code>Location</code> <span class="bcp14">MUST</span> have the same origin as the Assertion Consumer Service URL.<a href="#section-10-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="other-mechanisms">
+<section id="section-11">
+      <h2 id="name-use-with-other-configuratio">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-use-with-other-configuratio" class="section-name selfRef">Use with Other Configuration Mechanisms</a>
+      </h2>
+<p id="section-11-1">The request and response defined in <a href="#request" class="auto internal xref">Section 4</a> through <a href="#response" class="auto internal xref">Section 7</a> are for parties whose only relationship is the SAML connection. Where the IdP and the SP already share an authenticated channel for configuring connections, such as <span>[<a href="#FEDSETUP-CONFIG" class="cite xref">FEDSETUP-CONFIG</a>]</span>, the OpenID Connect client can be created and linked to the service provider over that channel instead, and the migration endpoints are not needed. <a href="#continuity" class="auto internal xref">Section 8</a> and <a href="#cutover" class="auto internal xref">Section 9</a> apply in the same way.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-2">A mechanism that replaces a SAML connection without the signed response of <a href="#response" class="auto internal xref">Section 7</a> <span class="bcp14">MUST</span> give the SP equivalent assurance that the OpenID Provider is operated by the party that operates the SAML identity provider. A channel on which the same authenticated party manages both the SAML and the OpenID Connect configuration of one connection provides this. A statement in the OpenID Provider's own metadata does not (<a href="#mix-up" class="auto internal xref">Section 12.5</a>).<a href="#section-11-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-12">
+      <h2 id="name-security-considerations">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<div id="origin-binding">
+<section id="section-12.1">
+        <h3 id="name-origin-binding">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-origin-binding" class="section-name selfRef">Origin Binding</a>
+        </h3>
+<p id="section-12.1-1">The IdP has never authenticated the SP: in SAML the only thing it knows is where it sends assertions. That URL is therefore the anchor. Requiring every URL of the new client to share the Assertion Consumer Service origin means a Migrated Client can only ever deliver authorization codes and migration responses to the web origin that already receives the SAML assertions. A request naming a victim's <code>saml_sp_entity_id</code> with the attacker's redirect URIs is rejected before the administrator sees anything.<a href="#section-12.1-1" class="pilcrow">¶</a></p>
+<p id="section-12.1-2">Origin is a coarse boundary. In multi-tenant SPs that distinguish tenants by path, one tenant's administrator could describe a client whose redirect URIs belong to another tenant on the same origin. This is mitigated by the IdP's requirement that the approving user administers the named service provider, and by the SP generating the request itself rather than accepting client descriptions from its tenants. IdPs <span class="bcp14">MAY</span> apply a stricter rule, such as a common path prefix with the entity ID.<a href="#section-12.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="request-authentication">
+<section id="section-12.2">
+        <h3 id="name-request-authentication">
+<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-request-authentication" class="section-name selfRef">Request Authentication</a>
+        </h3>
+<p id="section-12.2-1">A migration request for a client described by reference that uses <code>private_key_jwt</code> is authenticated (<a href="#client-assertion" class="auto internal xref">Section 4.1.1</a>). The key is one published at the origin of the Assertion Consumer Service URL, so the IdP knows that such a request was sent by a party in control of the origin to which it already sends assertions. Nobody else can have a request for that client stored, shown to an administrator or approved, and a code issued for it is of no use to anyone else, even together with the PKCE verifier. The assertion shows who sent the request; it is still the origin rule that ties that sender to the SAML service provider.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+<p id="section-12.2-2">Any other migration request is not authenticated: before migration, an SP described by value, or one that is a public client, has no credential that the IdP could check. Anyone can send such a request and obtain a <code>request_uri</code>, but an attacker who then gets an IdP administrator to open it succeeds only in having that administrator approve a client bound to the SP's own origin. The code is delivered to that origin with a <code>state</code> the SP did not issue, so the SP discards it and the attacker, who holds the PKCE verifier, never receives the code. SPs that sign SAML authentication requests <span class="bcp14">MAY</span> additionally be required by the IdP to sign the migration request with the same key, sending it as a JWT; this specification does not define that further.<a href="#section-12.2-2" class="pilcrow">¶</a></p>
+<p id="section-12.2-3">An attacker cannot avoid authentication by describing by value a client that the SP publishes by reference: the result would be a different client, with an identifier the IdP assigns, that the SP never learns of. That request is nonetheless one the SP did not send, and an administrator who approves it leaves the IdP with a Migrated Client the SP knows nothing about. An IdP <span class="bcp14">MAY</span> therefore accept only authenticated requests, for all service providers or for those it chooses, and <span class="bcp14">SHOULD</span> accept only authenticated requests for a service provider whose current Migrated Client was created by one.<a href="#section-12.2-3" class="pilcrow">¶</a></p>
+<p id="section-12.2-4">Sending the request directly means the user at the IdP cannot change what the SP asked for, and what the administrator approves is exactly what the SP sent. Unless the request is authenticated, it does not tell the IdP who sent it.<a href="#section-12.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="the-request-endpoint">
+<section id="section-12.3">
+        <h3 id="name-the-request-endpoint">
+<a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-the-request-endpoint" class="section-name selfRef">The Request Endpoint</a>
+        </h3>
+<p id="section-12.3-1">Because <code>saml_migration_request_endpoint</code> accepts unauthenticated requests from anyone, and has to retrieve a Client ID Metadata Document before it can verify an authenticated one, the IdP <span class="bcp14">SHOULD</span> limit the rate of requests, the size of a request and the number of stored requests for each service provider, and <span class="bcp14">SHOULD</span> keep <code>request_uri</code> lifetimes short. A request for an entity ID the IdP does not know is rejected, which lets a caller learn whether an entity ID is registered with that issuer. Entity IDs are not secret, and are disclosed in every SAML request and assertion, but an IdP concerned about this <span class="bcp14">MAY</span> accept such a request and reject its <code>request_uri</code> when it is presented.<a href="#section-12.3-1" class="pilcrow">¶</a></p>
+<p id="section-12.3-2">The SP <span class="bcp14">MUST</span> bind <code>state</code> to the administrator's session and <span class="bcp14">MUST</span> accept the callback only in that session, to prevent an attacker from injecting the result of a migration they performed at their own IdP account.<a href="#section-12.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-deferred">
+<section id="section-12.4">
+        <h3 id="name-deferred-approval-2">
+<a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-deferred-approval-2" class="section-name selfRef">Deferred Approval</a>
+        </h3>
+<p id="section-12.4-1">With deferred approval (<a href="#deferred" class="auto internal xref">Section 5.1</a>) the IdP's administrator approves a request presented by someone the IdP cannot verify to be the SP's administrator. Origin binding still guarantees that the client delivers only to the SP's origin, but, unless the request was authenticated (<a href="#client-assertion" class="auto internal xref">Section 4.1.1</a>), not that the SP asked for it. The IdP <span class="bcp14">MUST</span> show the administrator who presented the request, and the administrator is expected to confirm it the way they would a request to set up the connection by hand. An IdP <span class="bcp14">MAY</span> limit who can have requests deferred, for example to users assigned to the service provider, and <span class="bcp14">SHOULD</span> limit how many requests can be waiting for each user and each service provider.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
+<p id="section-12.4-2">A <code>deferral_code</code> can be valid for days, and the SP has no credential at the IdP with which to protect it. Requiring each polling request to be signed with the client's key is what binds it: a stolen <code>deferral_code</code> is of no use without that key. This is why requests for clients that authenticate with a secret are not deferred.<a href="#section-12.4-2" class="pilcrow">¶</a></p>
+<p id="section-12.4-3">Whose key that is depends on how the client was described. For a client described by reference, or by value with a <code>jwks_uri</code>, the key is fetched from the SP's origin, so only the SP can collect the result, whoever presented the request. For a client whose key is registered at redemption (<a href="#by-value" class="auto internal xref">Section 4.2</a>), the key belongs to whoever redeemed the code, and the code was delivered in the browser of the user who presented the request. The approving administrator is then trusting that user with the client's key: a user acting without the SP could obtain a client that holds a key of their choosing and, where a Migrated Client already exists, replace it. Such a client still cannot receive other users' authorization codes. An IdP <span class="bcp14">MAY</span> defer only requests for clients whose keys come from the SP's origin, or only requests that were authenticated.<a href="#section-12.4-3" class="pilcrow">¶</a></p>
+<p id="section-12.4-4">A request is shown to an administrator only after its code has been redeemed. A request that somebody pushed and had an unsuspecting user open therefore never reaches an administrator: its code goes to the SP, which did not ask for it and does not redeem it.<a href="#section-12.4-4" class="pilcrow">¶</a></p>
+<p id="section-12.4-5">Time passes between the request and its approval. The IdP repeats its checks when the result is collected, so that a service provider whose Assertion Consumer Service URL has changed, or which has been removed, is not migrated on the strength of an old request. The <code>interval</code> and the <code>slow_down</code> error bound the cost of polling to the IdP.<a href="#section-12.4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="mix-up">
+<section id="section-12.5">
+        <h3 id="name-mix-up-and-substitution">
+<a href="#section-12.5" class="section-number selfRef">12.5. </a><a href="#name-mix-up-and-substitution" class="section-name selfRef">Mix-Up and Substitution</a>
+        </h3>
+<p id="section-12.5-1">An attacker who controls the SAML metadata hint or the administrator's typing can point the SP at a different OpenID Provider. The <code>saml_idp_entity_id</code> check in <a href="#discovery" class="auto internal xref">Section 3</a>, where the OP metadata allows it, stops honest mismatches early, but an attacker's OP can claim any entity ID or none. The signature check in <a href="#response-validation" class="auto internal xref">Section 7.1</a> is what defeats this: an attacker's OP cannot produce a response that verifies under the genuine IdP's SAML certificate. SPs <span class="bcp14">MUST</span> therefore complete response validation before storing any part of the OP's configuration, and <span class="bcp14">MUST</span> take the endpoints for the new connection from the metadata of the issuer named in the validated response.<a href="#section-12.5-1" class="pilcrow">¶</a></p>
+<p id="section-12.5-2">The <code>aud</code> claim prevents a response obtained for one service provider from being used to configure another that trusts the same IdP certificate.<a href="#section-12.5-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="key-strength-and-reuse">
+<section id="section-12.6">
+        <h3 id="name-key-strength-and-reuse">
+<a href="#section-12.6" class="section-number selfRef">12.6. </a><a href="#name-key-strength-and-reuse" class="section-name selfRef">Key Strength and Reuse</a>
+        </h3>
+<p id="section-12.6-1">This protocol makes the SAML signing key authoritative for client registration, in addition to assertions. That does not expand what a holder of the key can do, since they can already assert any identity to the SP, but it does mean the OpenID Connect connection is no stronger than the SAML one was at the moment of migration. The explicit <code>typ</code> prevents a migration response from being confused with any other JWT, and a JWT cannot be mistaken for an XML signature.<a href="#section-12.6-1" class="pilcrow">¶</a></p>
+<p id="section-12.6-2">Using a key published for one protocol to verify an object of another is normally something to avoid, and this specification does it in exactly one place. The migration response is the only object the SP verifies with the SAML certificate, and it does so once, to establish that the OpenID Provider belongs to the party behind the SAML connection. The SP <span class="bcp14">MUST NOT</span> use the SAML certificate to verify ID Tokens or any other JWT, and <span class="bcp14">MUST NOT</span> accept a migration response signed with a key from the OP's <code>jwks_uri</code>. After migration, the OpenID Connect connection is verified only with keys from the OP's metadata, which rotate independently of the SAML key. The IdP does not publish the SAML key in its <code>jwks_uri</code> on account of this specification, and <span class="bcp14">MUST NOT</span> sign migration responses with its ID Token signing key unless the two are already the same key.<a href="#section-12.6-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="key-registration">
+<section id="section-12.7">
+        <h3 id="name-key-registration">
+<a href="#section-12.7" class="section-number selfRef">12.7. </a><a href="#name-key-registration" class="section-name selfRef">Key Registration</a>
+        </h3>
+<p id="section-12.7-1">A key sent in the code redemption request is accepted on the strength of the code and the PKCE verifier alone, and the code is delivered only to the SP's origin. This is why a key cannot be named in the migration request itself (<a href="#by-value" class="auto internal xref">Section 4.2</a>): that request is not authenticated, so a client created from a request the SP did not send would hold a key of the sender's choosing. A key is instead either fetched from the SP's origin, with <code>jwks_uri</code> or a Client ID Metadata Document, or registered at redemption. An attacker who obtains both the code and the verifier could register their own key for the client. The SP would detect this, since the signed response would not contain its key and the SP's own redemption would fail with the code already used, and the client would still deliver authorization codes only to the SP's origin; but the IdP <span class="bcp14">SHOULD</span> keep code lifetimes short and <span class="bcp14">MUST</span> enforce single use. The IdP does not require proof of possession of the private key: a client that registers a key it does not hold harms only itself.<a href="#section-12.7-1" class="pilcrow">¶</a></p>
+<p id="section-12.7-2">Keys registered this way are static at the IdP. An SP that needs to rotate keys without involving the IdP administrator uses <code>jwks_uri</code> or a Client ID Metadata Document instead.<a href="#section-12.7-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="fetching-client-metadata">
+<section id="section-12.8">
+        <h3 id="name-fetching-client-metadata">
+<a href="#section-12.8" class="section-number selfRef">12.8. </a><a href="#name-fetching-client-metadata" class="section-name selfRef">Fetching Client Metadata</a>
+        </h3>
+<p id="section-12.8-1">Retrieval of Client ID Metadata Documents and <code>jwks_uri</code> documents is subject to the server-side request forgery considerations of <span>[<a href="#I-D.ietf-oauth-client-id-metadata-document" class="cite xref">I-D.ietf-oauth-client-id-metadata-document</a>]</span>. The origin binding of <a href="#request-validation" class="auto internal xref">Section 4.3</a> limits such requests to the host the IdP already redirects users to.<a href="#section-12.8-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="name-identifier-disclosure">
+<section id="section-12.9">
+        <h3 id="name-name-identifier-disclosure">
+<a href="#section-12.9" class="section-number selfRef">12.9. </a><a href="#name-name-identifier-disclosure" class="section-name selfRef">Name Identifier Disclosure</a>
+        </h3>
+<p id="section-12.9-1"><code>sub_id</code> discloses to the Migrated Client a name identifier that the same party already receives over SAML, so migration reveals nothing new. The restriction in <a href="#continuity" class="auto internal xref">Section 8</a> on which clients receive it keeps pairwise identifiers pairwise. Once all accounts are linked, the SP no longer needs the claim and the IdP <span class="bcp14">MAY</span> let the administrator stop sending it.<a href="#section-12.9-1" class="pilcrow">¶</a></p>
+<p id="section-12.9-2">Linking by <code>nameid</code> inherits the properties of the identifier: if the SAML connection used a reassignable identifier such as an email address, so does the link. SPs <span class="bcp14">SHOULD</span> perform the link once per account and rely on <code>iss</code> and <code>sub</code> afterwards.<a href="#section-12.9-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="downgrade">
+<section id="section-12.10">
+        <h3 id="name-downgrade">
+<a href="#section-12.10" class="section-number selfRef">12.10. </a><a href="#name-downgrade" class="section-name selfRef">Downgrade</a>
+        </h3>
+<p id="section-12.10-1">While both connections exist, the SP accepts whichever is active. An SP <span class="bcp14">MUST NOT</span> accept SAML assertions for a connection whose active protocol is OpenID Connect, so that completing a migration actually retires the SAML attack surface at the SP.<a href="#section-12.10-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-13">
+      <h2 id="name-iana-considerations">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="oauth-authorization-server-metadata">
+<section id="section-13.1">
+        <h3 id="name-oauth-authorization-server-">
+<a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-oauth-authorization-server-" class="section-name selfRef">OAuth Authorization Server Metadata</a>
+        </h3>
+<p id="section-13.1-1">This section registers the following in the "OAuth Authorization Server Metadata" registry <span>[<a href="#IANA.oauth-parameters" class="cite xref">IANA.oauth-parameters</a>]</span>:<a href="#section-13.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-13.1-2.1">
+            <p id="section-13.1-2.1.1">Metadata Name: <code>saml_migration_request_endpoint</code><a href="#section-13.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.2">
+            <p id="section-13.1-2.2.1">Metadata Description: URL to which a SAML connection migration request is sent<a href="#section-13.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.3">
+            <p id="section-13.1-2.3.1">Change Controller: IETF<a href="#section-13.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.4">
+            <p id="section-13.1-2.4.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.5">
+            <p id="section-13.1-2.5.1">Metadata Name: <code>saml_migration_endpoint</code><a href="#section-13.1-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.6">
+            <p id="section-13.1-2.6.1">Metadata Description: URL of the SAML connection migration endpoint, to which the user agent is sent<a href="#section-13.1-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.7">
+            <p id="section-13.1-2.7.1">Change Controller: IETF<a href="#section-13.1-2.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.8">
+            <p id="section-13.1-2.8.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.8.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.9">
+            <p id="section-13.1-2.9.1">Metadata Name: <code>saml_migration_token_endpoint</code><a href="#section-13.1-2.9.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.10">
+            <p id="section-13.1-2.10.1">Metadata Description: URL at which a SAML connection migration code is redeemed<a href="#section-13.1-2.10.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.11">
+            <p id="section-13.1-2.11.1">Change Controller: IETF<a href="#section-13.1-2.11.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.12">
+            <p id="section-13.1-2.12.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.12.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.13">
+            <p id="section-13.1-2.13.1">Metadata Name: <code>saml_idp_entity_id</code><a href="#section-13.1-2.13.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.14">
+            <p id="section-13.1-2.14.1">Metadata Description: SAML entity ID of the identity provider operated by the issuer, when it uses a single one<a href="#section-13.1-2.14.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.15">
+            <p id="section-13.1-2.15.1">Change Controller: IETF<a href="#section-13.1-2.15.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.16">
+            <p id="section-13.1-2.16.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.16.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.17">
+            <p id="section-13.1-2.17.1">Metadata Name: <code>saml_migration_deferred_supported</code><a href="#section-13.1-2.17.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.18">
+            <p id="section-13.1-2.18.1">Metadata Description: Whether a migration request can be held for an administrator's approval<a href="#section-13.1-2.18.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.19">
+            <p id="section-13.1-2.19.1">Change Controller: IETF<a href="#section-13.1-2.19.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.20">
+            <p id="section-13.1-2.20.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.20.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.21">
+            <p id="section-13.1-2.21.1">Metadata Name: <code>saml_migration_client_id_metadata_document_supported</code><a href="#section-13.1-2.21.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.22">
+            <p id="section-13.1-2.22.1">Metadata Description: Whether Client ID Metadata Documents are accepted in migration requests<a href="#section-13.1-2.22.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.23">
+            <p id="section-13.1-2.23.1">Change Controller: IETF<a href="#section-13.1-2.23.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.1-2.24">
+            <p id="section-13.1-2.24.1">Specification Document: <a href="#op-metadata" class="auto internal xref">Section 3.1</a><a href="#section-13.1-2.24.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="oauth-dynamic-client-registration-metadata">
+<section id="section-13.2">
+        <h3 id="name-oauth-dynamic-client-regist">
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-oauth-dynamic-client-regist" class="section-name selfRef">OAuth Dynamic Client Registration Metadata</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-13.2-1.1">
+            <p id="section-13.2-1.1.1">Client Metadata Name: <code>saml_sp_entity_id</code><a href="#section-13.2-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.2-1.2">
+            <p id="section-13.2-1.2.1">Client Metadata Description: SAML entity ID of the service provider this client replaces<a href="#section-13.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.2-1.3">
+            <p id="section-13.2-1.3.1">Change Controller: IETF<a href="#section-13.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.2-1.4">
+            <p id="section-13.2-1.4.1">Specification Document: <a href="#by-reference" class="auto internal xref">Section 4.1</a><a href="#section-13.2-1.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="json-web-token-claims">
+<section id="section-13.3">
+        <h3 id="name-json-web-token-claims">
+<a href="#section-13.3" class="section-number selfRef">13.3. </a><a href="#name-json-web-token-claims" class="section-name selfRef">JSON Web Token Claims</a>
+        </h3>
+<p id="section-13.3-1">This section registers the following in the "JSON Web Token Claims" registry <span>[<a href="#IANA.jwt" class="cite xref">IANA.jwt</a>]</span>:<a href="#section-13.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-13.3-2.1">
+            <p id="section-13.3-2.1.1">Claim Name: <code>saml_idp_entity_id</code><a href="#section-13.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.2">
+            <p id="section-13.3-2.2.1">Claim Description: SAML entity ID of the identity provider in a SAML connection<a href="#section-13.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.3">
+            <p id="section-13.3-2.3.1">Change Controller: IETF<a href="#section-13.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.4">
+            <p id="section-13.3-2.4.1">Specification Document(s): <a href="#response" class="auto internal xref">Section 7</a><a href="#section-13.3-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.5">
+            <p id="section-13.3-2.5.1">Claim Name: <code>saml_sp_entity_id</code><a href="#section-13.3-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.6">
+            <p id="section-13.3-2.6.1">Claim Description: SAML entity ID of the service provider in a SAML connection<a href="#section-13.3-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.7">
+            <p id="section-13.3-2.7.1">Change Controller: IETF<a href="#section-13.3-2.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.3-2.8">
+            <p id="section-13.3-2.8.1">Specification Document(s): <a href="#response" class="auto internal xref">Section 7</a><a href="#section-13.3-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="media-type">
+<section id="section-13.4">
+        <h3 id="name-media-type">
+<a href="#section-13.4" class="section-number selfRef">13.4. </a><a href="#name-media-type" class="section-name selfRef">Media Type</a>
+        </h3>
+<p id="section-13.4-1">This section registers <code>application/saml-migration-response+jwt</code> in the "Media Types" registry <span>[<a href="#IANA.media-types" class="cite xref">IANA.media-types</a>]</span> in the manner described in <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>, for use as the <code>typ</code> of a migration response.<a href="#section-13.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="xml-namespace">
+<section id="section-13.5">
+        <h3 id="name-xml-namespace">
+<a href="#section-13.5" class="section-number selfRef">13.5. </a><a href="#name-xml-namespace" class="section-name selfRef">XML Namespace</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-13.5-1.1">
+            <p id="section-13.5-1.1.1">URI: <code>urn:ietf:params:xml:ns:saml-connection-migration</code><a href="#section-13.5-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.5-1.2">
+            <p id="section-13.5-1.2.1">Registrant Contact: IETF<a href="#section-13.5-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-13.5-1.3">
+            <p id="section-13.5-1.3.1">XML: None. Namespace URIs do not represent an XML specification.<a href="#section-13.5-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-14">
+      <h2 id="name-references">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-14.1">
+        <h3 id="name-normative-references">
+<a href="#section-14.1" class="section-number selfRef">14.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.ietf-oauth-client-id-metadata-document">[I-D.ietf-oauth-client-id-metadata-document]</dt>
+        <dd>
+<span class="refAuthor">Parecki, A.</span> and <span class="refAuthor">E. Smith</span>, <span class="refTitle">"OAuth Client ID Metadata Document"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-client-id-metadata-document-03</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-03">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-03</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-oauth-identity-assertion-authz-grant">[I-D.ietf-oauth-identity-assertion-authz-grant]</dt>
+        <dd>
+<span class="refAuthor">Parecki, A.</span>, <span class="refAuthor">McGuinness, K.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"Identity Assertion JWT Authorization Grant"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-identity-assertion-authz-grant-06</span>, <time datetime="2026-10-30" class="refDate">30 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-assertion-authz-grant-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA.jwt">[IANA.jwt]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"JSON Web Token (JWT)"</span>, <span>&lt;<a href="https://www.iana.org/assignments/jwt">https://www.iana.org/assignments/jwt</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA.media-types">[IANA.media-types]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"Media Types"</span>, <span>&lt;<a href="https://www.iana.org/assignments/media-types">https://www.iana.org/assignments/media-types</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA.oauth-parameters">[IANA.oauth-parameters]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"OAuth Parameters"</span>, <span>&lt;<a href="https://www.iana.org/assignments/oauth-parameters">https://www.iana.org/assignments/oauth-parameters</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OASIS.saml-core-2.0-os">[OASIS.saml-core-2.0-os]</dt>
+        <dd>
+<span class="refAuthor">Cantor, S.</span>, <span class="refAuthor">Kemp, J.</span>, <span class="refAuthor">Philpott, R.</span>, and <span class="refAuthor">E. Maler</span>, <span class="refTitle">"Assertions and Protocol for the OASIS Security Assertion Markup Language (SAML) V2.0"</span>, <time datetime="2005-03" class="refDate">March 2005</time>, <span>&lt;<a href="https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf">https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OASIS.saml-metadata-2.0-os">[OASIS.saml-metadata-2.0-os]</dt>
+        <dd>
+<span class="refAuthor">Cantor, S.</span>, <span class="refAuthor">Moreh, J.</span>, <span class="refAuthor">Philpott, R.</span>, and <span class="refAuthor">E. Maler</span>, <span class="refTitle">"Metadata for the OASIS Security Assertion Markup Language (SAML) V2.0"</span>, <time datetime="2005-03" class="refDate">March 2005</time>, <span>&lt;<a href="https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf">https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Core">[OpenID.Core]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, <span class="refAuthor">de Medeiros, B.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"OpenID Connect Core 1.0 incorporating errata set 2"</span>, <time datetime="2023-12" class="refDate">December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Discovery">[OpenID.Discovery]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">E. Jay</span>, <span class="refTitle">"OpenID Connect Discovery 1.0 incorporating errata set 2"</span>, <time datetime="2023-12" class="refDate">December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-discovery-1_0.html">https://openid.net/specs/openid-connect-discovery-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6749">[RFC6749]</dt>
+        <dd>
+<span class="refAuthor">Hardt, D., Ed.</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework"</span>, <span class="seriesInfo">RFC 6749</span>, <span class="seriesInfo">DOI 10.17487/RFC6749</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6749">https://www.rfc-editor.org/rfc/rfc6749</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7515">[RFC7515]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Signature (JWS)"</span>, <span class="seriesInfo">RFC 7515</span>, <span class="seriesInfo">DOI 10.17487/RFC7515</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7515">https://www.rfc-editor.org/rfc/rfc7515</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7519">[RFC7519]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Token (JWT)"</span>, <span class="seriesInfo">RFC 7519</span>, <span class="seriesInfo">DOI 10.17487/RFC7519</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7519">https://www.rfc-editor.org/rfc/rfc7519</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7523">[RFC7523]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Campbell, B.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants"</span>, <span class="seriesInfo">RFC 7523</span>, <span class="seriesInfo">DOI 10.17487/RFC7523</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7523">https://www.rfc-editor.org/rfc/rfc7523</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7591">[RFC7591]</dt>
+        <dd>
+<span class="refAuthor">Richer, J., Ed.</span>, <span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Machulak, M.</span>, and <span class="refAuthor">P. Hunt</span>, <span class="refTitle">"OAuth 2.0 Dynamic Client Registration Protocol"</span>, <span class="seriesInfo">RFC 7591</span>, <span class="seriesInfo">DOI 10.17487/RFC7591</span>, <time datetime="2015-07" class="refDate">July 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7591">https://www.rfc-editor.org/rfc/rfc7591</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7636">[RFC7636]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N., Ed.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Agarwal</span>, <span class="refTitle">"Proof Key for Code Exchange by OAuth Public Clients"</span>, <span class="seriesInfo">RFC 7636</span>, <span class="seriesInfo">DOI 10.17487/RFC7636</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7636">https://www.rfc-editor.org/rfc/rfc7636</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8414">[RFC8414]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">J. Bradley</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Metadata"</span>, <span class="seriesInfo">RFC 8414</span>, <span class="seriesInfo">DOI 10.17487/RFC8414</span>, <time datetime="2018-06" class="refDate">June 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8414">https://www.rfc-editor.org/rfc/rfc8414</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8628">[RFC8628]</dt>
+        <dd>
+<span class="refAuthor">Denniss, W.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"OAuth 2.0 Device Authorization Grant"</span>, <span class="seriesInfo">RFC 8628</span>, <span class="seriesInfo">DOI 10.17487/RFC8628</span>, <time datetime="2019-08" class="refDate">August 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8628">https://www.rfc-editor.org/rfc/rfc8628</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8725">[RFC8725]</dt>
+        <dd>
+<span class="refAuthor">Sheffer, Y.</span>, <span class="refAuthor">Hardt, D.</span>, and <span class="refAuthor">M. Jones</span>, <span class="refTitle">"JSON Web Token Best Current Practices"</span>, <span class="seriesInfo">BCP 225</span>, <span class="seriesInfo">RFC 8725</span>, <span class="seriesInfo">DOI 10.17487/RFC8725</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8725">https://www.rfc-editor.org/rfc/rfc8725</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9126">[RFC9126]</dt>
+        <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Tonge, D.</span>, and <span class="refAuthor">F. Skokan</span>, <span class="refTitle">"OAuth 2.0 Pushed Authorization Requests"</span>, <span class="seriesInfo">RFC 9126</span>, <span class="seriesInfo">DOI 10.17487/RFC9126</span>, <time datetime="2021-09" class="refDate">September 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9126">https://www.rfc-editor.org/rfc/rfc9126</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9207">[RFC9207]</dt>
+        <dd>
+<span class="refAuthor">Meyer zu Selhausen, K.</span> and <span class="refAuthor">D. Fett</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Issuer Identification"</span>, <span class="seriesInfo">RFC 9207</span>, <span class="seriesInfo">DOI 10.17487/RFC9207</span>, <time datetime="2022-03" class="refDate">March 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9207">https://www.rfc-editor.org/rfc/rfc9207</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9493">[RFC9493]</dt>
+      <dd>
+<span class="refAuthor">Backman, A., Ed.</span>, <span class="refAuthor">Scurtescu, M.</span>, and <span class="refAuthor">P. Jain</span>, <span class="refTitle">"Subject Identifiers for Security Event Tokens"</span>, <span class="seriesInfo">RFC 9493</span>, <span class="seriesInfo">DOI 10.17487/RFC9493</span>, <time datetime="2023-12" class="refDate">December 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9493">https://www.rfc-editor.org/rfc/rfc9493</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-14.2">
+        <h3 id="name-informative-references">
+<a href="#section-14.2" class="section-number selfRef">14.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="FEDSETUP-CONFIG">[FEDSETUP-CONFIG]</dt>
+        <dd>
+<span class="refAuthor">Tamm, S.</span>, <span class="refTitle">"FedSetup: Automated Federation Configuration"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-tamm-express-configuration</span>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-tamm-express-configuration/">https://datatracker.ietf.org/doc/draft-tamm-express-configuration/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-oauth-deferred-token-response">[I-D.ietf-oauth-deferred-token-response]</dt>
+        <dd>
+<span class="refAuthor">de Oliveira Niero, G.</span> and <span class="refAuthor">D. Liu</span>, <span class="refTitle">"Deferred Token Response"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-deferred-token-response-01</span>, <time datetime="2026-10-31" class="refDate">31 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-deferred-token-response-01">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-deferred-token-response-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6838">[RFC6838]</dt>
+        <dd>
+<span class="refAuthor">Freed, N.</span>, <span class="refAuthor">Klensin, J.</span>, and <span class="refAuthor">T. Hansen</span>, <span class="refTitle">"Media Type Specifications and Registration Procedures"</span>, <span class="seriesInfo">BCP 13</span>, <span class="seriesInfo">RFC 6838</span>, <span class="seriesInfo">DOI 10.17487/RFC6838</span>, <time datetime="2013-01" class="refDate">January 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6838">https://www.rfc-editor.org/rfc/rfc6838</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9700">[RFC9700]</dt>
+      <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Labunets, A.</span>, and <span class="refAuthor">D. Fett</span>, <span class="refTitle">"Best Current Practice for OAuth 2.0 Security"</span>, <span class="seriesInfo">BCP 240</span>, <span class="seriesInfo">RFC 9700</span>, <span class="seriesInfo">DOI 10.17487/RFC9700</span>, <time datetime="2025-01" class="refDate">January 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9700">https://www.rfc-editor.org/rfc/rfc9700</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="open-questions">
+<section id="appendix-A">
+      <h2 id="name-open-questions">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-open-questions" class="section-name selfRef">Open Questions</a>
+      </h2>
+<ul class="normal">
+<li class="normal" id="appendix-A-1.1">
+          <p id="appendix-A-1.1.1">Whether client secrets should be supported at all, given that the SP can always register a key.<a href="#appendix-A-1.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.2">
+          <p id="appendix-A-1.2.1">Whether the code redemption request of a client described by value should carry proof of possession of the registered key, for example a client assertion signed with it, as that of a client described by reference does.<a href="#appendix-A-1.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.3">
+          <p id="appendix-A-1.3.1">Whether a client described by value with a <code>jwks_uri</code> should authenticate the migration request as well, and what identifier its assertion would carry before a <code>client_id</code> has been assigned.<a href="#appendix-A-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.4">
+          <p id="appendix-A-1.4.1">Whether clients described by reference, which have nothing to register or receive when redeeming the code, could receive the signed response directly in the redirect.<a href="#appendix-A-1.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.5">
+          <p id="appendix-A-1.5.1">Whether the migration request should be form-encoded, as a pushed authorization request is, rather than JSON.<a href="#appendix-A-1.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.6">
+          <p id="appendix-A-1.6.1">Whether signed migration requests should be defined here for SPs that have a SAML signing key.<a href="#appendix-A-1.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.7">
+          <p id="appendix-A-1.7.1">Whether <code>sub_id</code> should be released only on request, for example through a scope, rather than always sent to Migrated Clients, and how an IdP associates a Resource Authorization Server audience with a Migrated Client so that it can be included in ID-JAGs.<a href="#appendix-A-1.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.8">
+          <p id="appendix-A-1.8.1">Which document registers the <code>saml-nameid</code> Subject Identifier Format, and whether its definition will permit reassignable formats such as email addresses, which <a href="#continuity" class="auto internal xref">Section 8</a> depends on for the most common SAML connections.<a href="#appendix-A-1.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.9">
+          <p id="appendix-A-1.9.1">Whether the origin rule should be tightened for path-based multi-tenant service providers.<a href="#appendix-A-1.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.10">
+          <p id="appendix-A-1.10.1">SCIM: a provisioning connection configured alongside SAML is unaffected, but its <code>externalId</code> relationship to <code>sub</code> could be stated.<a href="#appendix-A-1.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.11">
+          <p id="appendix-A-1.11.1">Whether deferred approval should depend normatively on <span>[<a href="#I-D.ietf-oauth-deferred-token-response" class="cite xref">I-D.ietf-oauth-deferred-token-response</a>]</span> once it is stable, and whether the IdP should notify the SP of a decision at a callback endpoint, as that specification allows, in addition to polling.<a href="#appendix-A-1.11.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.12">
+          <p id="appendix-A-1.12.1">Whether a deferred request should be offered to an administrator for approval before its code has been redeemed when the client's keys come from the SP's origin.<a href="#appendix-A-1.12.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-1.13">
+          <p id="appendix-A-1.13.1">Whether a validated migration response could also establish a management channel between the two parties, for example by letting the IdP authenticate later configuration requests with the SAML signing key, so that a migrated connection can then be maintained by a protocol such as <span>[<a href="#FEDSETUP-CONFIG" class="cite xref">FEDSETUP-CONFIG</a>]</span>.<a href="#appendix-A-1.13.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-B">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-B-1">TODO<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Aaron Parecki</span></div>
+<div dir="auto" class="left"><span class="org">Okta</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:aaron@parecki.com" class="email">aaron@parecki.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
